@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gitar-app</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e8e6e3; --muted:#8a8f98; --accent:#f2a541; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg);
+         font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+         display:flex; flex-direction:column; align-items:center; justify-content:center;
+         padding:24px; text-align:center; }
+  h1 { font-size:2rem; margin:0 0 8px; }
+  p { color:var(--muted); margin:0 0 28px; line-height:1.5; max-width:28rem; }
+  button { background:var(--accent); color:#1a1a1a; border:0; border-radius:999px;
+           padding:14px 28px; font-size:1.05rem; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  .meter { width:min(320px,80vw); height:14px; background:#22262e; border-radius:999px;
+           overflow:hidden; margin-top:28px; }
+  .bar { height:100%; width:0%; background:var(--accent); transition:width 60ms linear; }
+  #status { margin-top:14px; font-size:.95rem; color:var(--muted); min-height:1.4em; }
+  .ok { color:#7bd88f !important; } .err { color:#ff7b72 !important; }
+  footer { position:fixed; bottom:12px; font-size:.75rem; color:#555b66; }
+</style>
+</head>
+<body>
+  <h1>Hei 🎸</h1>
+  <p>Økt 0: Hvis du ser denne siden på mobilen og lydmåleren beveger seg når du slår an gitaren, er oppsettet klart.</p>
+  <button id="start">Test mikrofon</button>
+  <div class="meter"><div class="bar" id="bar"></div></div>
+  <div id="status"></div>
+  <footer>gitar-app · v0.1 · økt 0</footer>
+
+<script>
+const btn = document.getElementById('start');
+const bar = document.getElementById('bar');
+const status = document.getElementById('status');
+
+btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  status.className = ''; status.textContent = 'Ber om tilgang til mikrofonen…';
+  if (!window.isSecureContext) {
+    status.className = 'err';
+    status.textContent = 'Siden er ikke åpnet via https://, så mikrofonen er blokkert.';
+    btn.disabled = false; return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+    });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+    const data = new Float32Array(analyser.fftSize);
+    let peak = 0;
+    status.className = 'ok';
+    status.textContent = 'Mikrofonen er på. Slå an en akkord!';
+    btn.textContent = 'Lytter…';
+    (function loop() {
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / data.length);
+      const level = Math.min(1, rms * 8);
+      peak = Math.max(level, peak * 0.92);
+      bar.style.width = (peak * 100).toFixed(1) + '%';
+      requestAnimationFrame(loop);
+    })();
+  } catch (e) {
+    status.className = 'err';
+    status.textContent = 'Fikk ikke tilgang til mikrofonen: ' + e.message;
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
