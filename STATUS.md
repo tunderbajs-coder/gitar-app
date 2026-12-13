@@ -3,13 +3,13 @@
 **Hva:** Nettapp for mobilen som hører gitaren via mikrofonen, finner akkorder og toneart, lærer progresjonen din og komper deg (bass/trommer), med improvisasjonscoach.
 
 **Publisering:** GitHub Pages (https kreves for mikrofon på mobil).
-Adresse: _(fyll inn når Pages er på, f.eks. https://BRUKERNAVN.github.io/gitar-app/)_
+Adresse: https://tunderbajs-coder.github.io/gitar-app/
 
 ## Gjort
-- Økt 0: index.html med «Hei» + mikrofontest (lydmåler). Mangler: lastet opp til GitHub og testet på mobil.
+- Økt 0: index.html med «Hei» + mikrofontest (lydmåler). Lastet opp til GitHub, Pages slått på. Mangler: bekreftet test på mobil.
 
 ## Neste steg
-- Økt 0 (fullføre): repo `gitar-app` på GitHub, last opp index.html, slå på Pages, åpne på mobil, test mikrofonen.
+- Økt 0 (fullføre): åpne siden på iPhone og bekreft at mikrofontesten virker.
 - Økt 1: 12 tonesøyler (chroma) som lyser opp live når du spiller.
 
 ## Plan
@@ -25,4 +25,6 @@ Senere: reharmonisering, Tonnetz-kart, Quest-versjon
 
 ## Kjente problemer / notater
 - Bruk hodetelefoner med ledning (Bluetooth gir forsinkelse, høyttaler lekker inn i mikrofonen).
-- Mobil: ukjent om iPhone eller Android – avklares.
+- Mobil: iPhone (Safari). Lyd må startes med et trykk på skjermen.
+- Lyd ut: har Bluetooth-propper og headset. Test uten propper i økt 1–4: når Bluetooth-propper er koblet til, kan iOS bytte til proppenes mikrofon, som er dårlig for gitar.
+- Økt 5: Bluetooth har forsinkelse. Plan: kalibreringssteg som måler forsinkelsen og forskyver kompet. Alternativt kablet headset/adapter.
