@@ -15,7 +15,7 @@ Mobil + Bluetooth til THR = enklere variant (looper/komp, ikke live harmonier).
 - Økt 0: index.html med «Hei» + mikrofontest (lydmåler). Lastet opp til GitHub, Pages slått på. Mangler: bekreftet test på mobil.
 
 ## Neste steg
-- **Test Bandrommet med THR via USB** på `https://tunderbajs-coder.github.io/gitar-app/band/`: velg THR inn/ut, spill inn 4 takter, juster forsinkelse til loop og trommer sitter.
+- ✅ THR via USB gir signal (16. des). **Neste: spill inn første loop og finn riktig forsinkelse** på `https://tunderbajs-coder.github.io/gitar-app/band/`: velg THR inn/ut, spill inn 4 takter, juster forsinkelse til loop og trommer sitter.
 - Band v0.2: akkordanalyse av loopen + bass som følger akkordene. Bedre trommelyder (samples), fill på slutten av runden.
 - Band v0.3: harmonizer (ters/sekst som følger akkordene) gjennom forsterkeren.
 - Band v0.4: dynamikk (bandet følger hvor hardt du spiller) + styring med gitaren. v0.5: opptak/eksport.
@@ -34,6 +34,7 @@ Mobil + Bluetooth til THR = enklere variant (looper/komp, ikke live harmonier).
 Senere: reharmonisering, Tonnetz-kart, Quest-versjon
 
 ## Kjente problemer / notater
+- THR30II via USB på Windows: inngangen gir 0 % med format 48000 Hz. Løsning: Windows Lyd → Inndata → THR30II → Format **2 kanaler, 16 biter, 44100 Hz (CD-kvalitet)**. Signalet er svakt; «Forsterk inngang» +20 dB gir ca. −11 dB ved anslag (bra). Hodetelefoner i THR fungerer med USB tilkoblet.
 - Bruk hodetelefoner med ledning (Bluetooth gir forsinkelse, høyttaler lekker inn i mikrofonen).
 - Mobil: iPhone (Safari). Lyd må startes med et trykk på skjermen.
 - Lyd ut: har Bluetooth-propper og headset. Test uten propper i økt 1–4: når Bluetooth-propper er koblet til, kan iOS bytte til proppenes mikrofon, som er dårlig for gitar.
