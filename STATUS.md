@@ -5,10 +5,20 @@
 **Publisering:** GitHub Pages (https kreves for mikrofon på mobil).
 Adresse: https://tunderbajs-coder.github.io/gitar-app/
 
+## Retning (16. des)
+Hovedsporet er nå **Bandrommet** (`/band/`): et lyttende band for rock, hardrock/metal og akustisk Beatles-pop.
+Oppsett: Yamaha THR-II (THR Remote-appen) via USB til PC, Chrome. THR er class compliant lydkort (2 inn/2 ut), så appen får rent gitarsignal og spiller band/harmonier ut gjennom forsterkeren. THR har ingen innebygd looper.
+Mobil + Bluetooth til THR = enklere variant (looper/komp, ikke live harmonier).
+
 ## Gjort
+- Bandrommet v0.1 (`band/index.html`): velg inngang/utgang (velger THR automatisk), tempo + tapp tempo, 1/2/4/8 takter, stil (akustisk/rock/metal), én takt inntelling, innspilling av loop synket til trommer, avspilling, bare trommer, forsinkelseskompensasjon, mellomrom = start/stopp. Testet i hodeløs Chrome med falsk mikrofon – ikke testet med ekte gitar/THR ennå.
 - Økt 0: index.html med «Hei» + mikrofontest (lydmåler). Lastet opp til GitHub, Pages slått på. Mangler: bekreftet test på mobil.
 
 ## Neste steg
+- **Test Bandrommet med THR via USB** på `https://tunderbajs-coder.github.io/gitar-app/band/`: velg THR inn/ut, spill inn 4 takter, juster forsinkelse til loop og trommer sitter.
+- Band v0.2: akkordanalyse av loopen + bass som følger akkordene. Bedre trommelyder (samples), fill på slutten av runden.
+- Band v0.3: harmonizer (ters/sekst som følger akkordene) gjennom forsterkeren.
+- Band v0.4: dynamikk (bandet følger hvor hardt du spiller) + styring med gitaren. v0.5: opptak/eksport.
 - Økt 0 (fullføre): åpne siden på iPhone og bekreft at mikrofontesten virker.
 - Økt 1: 12 tonesøyler (chroma) som lyser opp live når du spiller.
 
