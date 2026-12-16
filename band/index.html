@@ -46,6 +46,7 @@
   .cell.out .rn { color:var(--accent); }
   .cell.now { background:#2b3242; outline:2px solid var(--accent); }
   #keyInfo { font-size:1.05rem; font-weight:700; }
+  @media (max-width: 600px) { #chordGrid { grid-template-columns:repeat(2, 1fr); } input[type=range] { width:120px; } }
   #harmInfo { font-family:ui-monospace,Consolas,monospace; font-size:1rem; min-height:1.4em; }
 </style>
 </head>
@@ -69,8 +70,10 @@
         <label>Gitarnivå <span id="lvlTxt" class="hint">–</span><div class="meter"><div id="lvl"></div></div></label>
         <label>Forsterk inngang <span id="boostVal" class="hint">+20 dB</span><input type="range" id="boost" min="0" max="40" step="1" value="20"></label>
         <label class="inline"><input type="checkbox" id="chkMonitor"> Hør gitaren gjennom appen</label>
+        <label class="inline"><input type="checkbox" id="chkAec"> Mobil: fjern bandlyden fra mikrofonen</label>
       </div>
-      <p class="hint">THR via USB: velg THR inn og ut, Windows-format 44100 Hz. «Hør gitaren gjennom appen» av (du hører gitaren i forsterkeren). Låter innspillingen rar, prøv kanal Venstre eller Høyre.</p>
+      <p class="hint">THR via USB: velg THR inn og ut, Windows-format 44100 Hz. «Hør gitaren gjennom appen» av (du hører gitaren i forsterkeren). Låter innspillingen rar, prøv kanal Venstre eller Høyre.<br>
+      <b>På mobil:</b> bruk mobilens mikrofon. Hodetelefoner med ledning gir best resultat. Uten hodetelefoner: la «fjern bandlyden fra mikrofonen» stå på, så hører ikke appen sine egne trommer.</p>
     </div>
   </section>
 
@@ -479,7 +482,7 @@ async function openInput(deviceId) {
   if (inSrc) inSrc.disconnect();
   if (splitter) splitter.disconnect();
   inStream = await navigator.mediaDevices.getUserMedia({
-    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }
+    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: $('chkAec').checked, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }
   });
   inSrc = ctx.createMediaStreamSource(inStream);
   splitter = ctx.createChannelSplitter(2);
@@ -509,6 +512,10 @@ async function listDevices() {
 $('selIn').onchange = () => openInput($('selIn').value).catch(e => setStatus('Inngang: ' + e.message));
 $('selOut').onchange = async () => { try { await ctx.setSinkId($('selOut').value); } catch (e) { setStatus('Utgang: ' + e.message); } };
 $('selChan').onchange = applyChannel;
+const IS_MOBILE = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+$('chkAec').checked = IS_MOBILE;
+if (IS_MOBILE) { $('boost').value = 0; $('boostVal').textContent = '+0 dB'; }
+$('chkAec').onchange = () => { if (ctx) openInput($('selIn').value || undefined).catch(e => setStatus('Inngang: ' + e.message)); };
 $('chkMonitor').onchange = () => { if (monitor) monitor.gain.value = $('chkMonitor').checked ? 1 : 0; };
 
 function applyChannel() {
