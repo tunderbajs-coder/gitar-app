@@ -51,7 +51,7 @@
         <label>Utgang (lyd ut)<select id="selOut"></select></label>
       </div>
       <div class="row">
-        <label>Gitarnivå<div class="meter"><div id="lvl"></div></div></label>
+        <label>Gitarnivå <span id="lvlTxt" class="hint">–</span><div class="meter"><div id="lvl"></div></div></label>
         <label><span><input type="checkbox" id="chkMonitor"> Hør gitaren gjennom appen</span></label>
       </div>
       <p class="hint">Med THR via USB hører du gitaren direkte i forsterkeren, så la «Hør gitaren gjennom appen» være av (ellers dobbel lyd). Velg THR som både inngang og utgang.</p>
@@ -239,13 +239,17 @@ function applyVolumes() {
 ['drumVol','loopVol','style'].forEach(id => $(id).addEventListener('input', applyVolumes));
 $('latency').oninput = () => { $('latVal').textContent = $('latency').value + ' ms'; };
 
+let peakHold = -120;
 function meterLoop() {
   const buf = new Float32Array(analyser ? analyser.fftSize : 1024);
   (function f() {
     if (analyser) {
       analyser.getFloatTimeDomainData(buf);
-      let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
-      $('lvl').style.width = Math.min(100, Math.sqrt(s / buf.length) * 400) + '%';
+      let pk = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
+      const db = pk > 0 ? 20 * Math.log10(pk) : -120;
+      peakHold = Math.max(db, peakHold - 0.5);
+      $('lvl').style.width = Math.max(0, Math.min(100, (peakHold + 60) / 60 * 100)) + '%';
+      $('lvlTxt').textContent = peakHold <= -90 ? 'ingen signal' : peakHold.toFixed(0) + ' dB';
     }
     while (uiQueue.length && uiQueue[0].time <= ctx.currentTime) {
       const ev = uiQueue.shift();
