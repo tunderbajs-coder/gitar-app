@@ -52,6 +52,7 @@
       </div>
       <div class="row">
         <label>Gitarnivå <span id="lvlTxt" class="hint">–</span><div class="meter"><div id="lvl"></div></div></label>
+        <label>Forsterk inngang <span id="boostVal" class="hint">+20 dB</span><input type="range" id="boost" min="0" max="40" step="1" value="20"></label>
         <label><span><input type="checkbox" id="chkMonitor"> Hør gitaren gjennom appen</span></label>
       </div>
       <p class="hint">Med THR via USB hører du gitaren direkte i forsterkeren, så la «Hør gitaren gjennom appen» være av (ellers dobbel lyd). Velg THR som både inngang og utgang.</p>
@@ -108,7 +109,7 @@
 const $ = id => document.getElementById(id);
 
 let ctx = null, inputStream = null, inputNode = null, analyser = null, monitorGain = null;
-let recorderNode = null, recChunks = [], recording = false;
+let boostNode = null, recorderNode = null, recChunks = [], recording = false;
 let loopBuffer = null, loopSource = null, loopGain = null, drumGain = null, masterGain = null;
 let noiseBuffer = null;
 let schedTimer = null, nextStepTime = 0, stepIndex = 0, timelineStart = 0, running = false;
@@ -199,14 +200,14 @@ async function openInput(deviceId) {
     audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount: 1 }
   });
   inputNode = ctx.createMediaStreamSource(inputStream);
-  analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+  if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 1024; }
   if (!recorderNode) {
     recorderNode = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 0 });
     recorderNode.port.onmessage = e => { if (recording) recChunks.push(e.data); };
   }
-  inputNode.connect(analyser);
-  inputNode.connect(recorderNode);
-  inputNode.connect(monitorGain);
+  if (!boostNode) { boostNode = ctx.createGain(); boostNode.connect(analyser); boostNode.connect(recorderNode); boostNode.connect(monitorGain); }
+  boostNode.gain.value = Math.pow(10, +$('boost').value / 20);
+  inputNode.connect(boostNode);
 }
 
 async function listDevices() {
@@ -237,6 +238,7 @@ function applyVolumes() {
   loopGain.gain.value = +$('loopVol').value;
 }
 ['drumVol','loopVol','style'].forEach(id => $(id).addEventListener('input', applyVolumes));
+$('boost').oninput = () => { $('boostVal').textContent = '+' + $('boost').value + ' dB'; if (boostNode) boostNode.gain.value = Math.pow(10, +$('boost').value / 20); };
 $('latency').oninput = () => { $('latVal').textContent = $('latency').value + ' ms'; };
 
 let peakHold = -120;
