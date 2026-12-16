@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bandrommet · v0.2</title>
+<title>Bandrommet · v0.3</title>
 <style>
   :root { --bg:#0e1014; --panel:#171a21; --line:#262b35; --fg:#e8e6e3; --muted:#8a8f98; --accent:#f2a541; --rec:#ff5d5d; --ok:#7bd88f; --blue:#6cb6ff; }
   * { box-sizing:border-box; }
@@ -52,7 +52,7 @@
 <body>
 <main>
   <h1>Bandrommet 🎸🥁🎹</h1>
-  <p class="sub">v0.2 · prototype. Spill inn akkorder, så lytter bandet og spiller med, og harmonizeren legger en annenstemme på soloen din.</p>
+  <p class="sub">v0.3 · prototype med ekte trommer og romklang. Spill inn akkorder, så lytter bandet og spiller med, og harmonizeren legger en annenstemme på soloen din.</p>
 
   <section class="panel">
     <h2>1 · Oppsett</h2>
@@ -133,6 +133,7 @@
         <option value="fifth">Kvint over (power)</option>
         <option value="octave">Oktav ned</option>
       </select></label>
+      <label>Lyd<select id="harmSound"><option value="lead">Lead-gitar (drive)</option><option value="smooth">Myk (fløyte/orgel)</option></select></label>
       <label>Volum <input type="range" id="harmVol" min="0" max="1" step="0.01" value="0.5"></label>
       <label>Følsomhet <input type="range" id="harmGate" min="-70" max="-20" step="1" value="-45"></label>
     </div>
@@ -156,7 +157,7 @@
     <p class="hint">Loopen etter trommene → skru opp. Før → skru ned. Gjelder neste innspilling og harmonizeren. Hurtigtaster: mellomrom = spill inn/stopp, H = harmonizer av/på.</p>
   </section>
 
-  <p class="hint"><a href="../">Til forsiden</a></p>
+  <p class="hint"><a href="../">Til forsiden</a> · Lydkilder: <a href="samples/CREDITS.md">trommer og romklang (CC BY)</a></p>
 </main>
 
 <script>
@@ -168,7 +169,7 @@ const STEPS_PER_BAR = 16;
 // ---------- Tilstand ----------
 let ctx = null, inStream = null, inSrc = null, splitter = null, gL = null, gR = null, boost = null, analyser = null, monitor = null, recNode = null;
 let master = null, bandGate = null, drumBus = null, bassBus = null, keysBus = null, loopBus = null, harmBus = null, liveBus = null, recDest = null;
-let noiseBuf = null;
+let noiseBuf = null, limiter = null, reverb = null, SMP = {}, revSends = [];
 let loop = null;            // { buffer, bpm, bars, chords:[{root,q}|null per slag], key:{tonic,minor} }
 let loopSrc = null;
 let timer = null, nextT = 0, k = 0, origin = 0, mode = 'idle', running = false;
@@ -425,17 +426,29 @@ $('btnStart').onclick = async () => {
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: 'interactive' });
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([RECORDER_CODE], { type: 'application/javascript' })));
-      master = ctx.createGain(); master.connect(ctx.destination);
-      bandGate = ctx.createGain(); bandGate.connect(master);
-      drumBus = ctx.createGain(); drumBus.connect(bandGate);
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; lim.knee.value = 0;
+      master = ctx.createGain(); master.gain.value = 0.8; master.connect(lim); lim.connect(ctx.destination);
+      limiter = lim;
+      // bandmiks: kompressor + litt romklang
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2; comp.knee.value = 8;
+      const mixBus = ctx.createGain(); mixBus.connect(comp); comp.connect(master);
+      reverb = ctx.createConvolver(); reverb.normalize = true;
+      const revRet = ctx.createGain(); revRet.gain.value = 0.9; reverb.connect(revRet); revRet.connect(mixBus);
+      bandGate = ctx.createGain(); bandGate.connect(mixBus);
+      drumBus = ctx.createGain(); drumBus.connect(bandGate); sendTo(drumBus, 0.12, bandGate);
       bassBus = ctx.createGain(); bassBus.connect(bandGate);
-      keysBus = ctx.createGain(); keysBus.connect(bandGate);
+      keysBus = ctx.createGain(); keysBus.connect(bandGate); sendTo(keysBus, 0.35, bandGate);
       loopBus = ctx.createGain(); loopBus.connect(bandGate);
-      harmBus = ctx.createGain(); harmBus.connect(master);
+      harmBus = ctx.createGain(); harmBus.connect(mixBus);
+      await loadSamples();
       monitor = ctx.createGain(); monitor.gain.value = 0; monitor.connect(master);
       liveBus = ctx.createGain();
       recDest = ctx.createMediaStreamDestination();
-      master.connect(recDest); liveBus.connect(recDest);
+      limiter.connect(recDest);
+      const liveLim = ctx.createDynamicsCompressor(); liveLim.threshold.value = -6; liveLim.ratio.value = 20; liveLim.attack.value = 0.002;
+      liveBus.gain.value = 0.7; liveBus.connect(liveLim); liveLim.connect(recDest);
       boost = ctx.createGain();
       analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
       recNode = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 0 });
@@ -527,6 +540,22 @@ $('btnTap').onclick = () => {
   if (taps.length >= 2) $('bpm').value = Math.round(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)));
 };
 
+// ---------- Samples og romklang ----------
+const SAMPLE_FILES = ['kick-01','snare-01','snare-02','snare-03','hihat-closed','hihat-open','crash-01','crash-02','ride-01','tom-01','tom-02','tom-03','plate'];
+async function loadSamples() {
+  await Promise.all(SAMPLE_FILES.map(async n => {
+    try { const r = await fetch('samples/' + n + '.wav'); SMP[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }
+    catch (e) { console.warn('Fant ikke sample', n, e); }
+  }));
+  if (SMP.plate) reverb.buffer = SMP.plate;
+  else { // fallback: generert romklang
+    const len = ctx.sampleRate * 1.8, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    reverb.buffer = b;
+  }
+}
+function sendTo(node, amount, dryDest) { const g = ctx.createGain(); g.gain.value = amount; node.connect(g); g.connect(reverb); revSends.push(g); return g; }
+
 // ---------- Lyder: trommer ----------
 function makeNoise() {
   const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -534,7 +563,18 @@ function makeNoise() {
   return b;
 }
 function env(g, t, peak, dec) { g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dec); }
+function playSample(name, t, v, rateJitter = 0.015, choke = null) {
+  const buf = SMP[name]; if (!buf) return false;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * rateJitter;
+  g.gain.value = Math.pow(v, 1.4) * 1.1;
+  src.connect(g).connect(drumBus); src.start(t);
+  if (choke) { choke.g.gain.setTargetAtTime(0, t, 0.02); }
+  return { src, g };
+}
+let openHat = null;
 function kick(t, v) {
+  if (playSample('kick-01', t, v, 0.005)) return;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
   env(g, t, v, 0.35); o.connect(g).connect(drumBus); o.start(t); o.stop(t + 0.4);
@@ -545,15 +585,23 @@ function noiseHit(t, v, type, freq, dec) {
   const g = ctx.createGain(); env(g, t, v, dec);
   n.connect(f).connect(g).connect(drumBus); n.start(t, Math.random() * 0.5); n.stop(t + dec + 0.05);
 }
+let snareRR = 0;
 function snare(t, v) {
+  const style = $('style').value;
+  const name = style === 'acoustic' ? 'snare-03' : (['snare-01','snare-02'][snareRR++ % 2]);
+  if (playSample(name, t, v)) return;
   noiseHit(t, v * 0.8, 'highpass', 1200, 0.18);
-  const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = 190;
-  env(og, t, v * 0.5, 0.1); o.connect(og).connect(drumBus); o.start(t); o.stop(t + 0.12);
 }
-const hat = (t, v) => noiseHit(t, v * 0.35, 'highpass', 7000, 0.05);
-const crash = (t, v) => noiseHit(t, v * 0.5, 'highpass', 4500, 1.4);
-function tom(t, v, f) {
-  const o = ctx.createOscillator(), g = ctx.createGain();
+function hat(t, v) {
+  if (SMP['hihat-closed']) { if (openHat) { openHat.g.gain.setTargetAtTime(0, t, 0.015); openHat = null; } playSample('hihat-closed', t, v * 0.8, 0.03); return; }
+  noiseHit(t, v * 0.35, 'highpass', 7000, 0.05);
+}
+function hatOpen(t, v) { const h = playSample('hihat-open', t, v * 0.8, 0.02); if (h) openHat = h; else hat(t, v); }
+function ride(t, v) { if (!playSample('ride-01', t, v * 0.6, 0.01)) hat(t, v); }
+function crash(t, v) { if (!playSample(Math.random() < .5 ? 'crash-01' : 'crash-02', t, v * 0.75, 0.01)) noiseHit(t, v * 0.5, 'highpass', 4500, 1.4); }
+function tom(t, v, which) {
+  if (playSample(['tom-01','tom-02','tom-03'][which], t, v, 0.01)) return;
+  const f = [220, 170, 120][which], o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.2);
   env(g, t, v * 0.8, 0.3); o.connect(g).connect(drumBus); o.start(t); o.stop(t + 0.32);
 }
@@ -563,10 +611,11 @@ function click(t, accent) {
   o.connect(g).connect(master); o.start(t); o.stop(t + 0.06);
 }
 
+// kick / snare / hat (lukket) / oh (åpen hihat) / ride
 const DRUMS = {
-  acoustic: { kick:[1,0,0,0,0,0,0,0,.8,0,.5,0,0,0,0,0], snare:[0,0,0,0,.7,0,0,0,0,0,0,0,.7,0,0,0], hat:[.35,0,.25,0,.35,0,.25,0,.35,0,.25,0,.35,0,.25,0] },
-  rock:     { kick:[1,0,0,0,0,0,.8,0,1,0,0,0,0,0,0,0],  snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],  hat:[.6,0,.45,0,.6,0,.45,0,.6,0,.45,0,.6,0,.45,0] },
-  metal:    { kick:[1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], hat:[.7,0,.7,0,.7,0,.7,0,.7,0,.7,0,.7,0,.7,0] },
+  acoustic: { kick:[.8,0,0,0,0,0,0,0,.7,0,.45,0,0,0,0,0], snare:[0,0,0,0,.6,0,0,0,0,0,0,0,.6,0,0,0], hat:[.4,0,.25,0,.4,0,.25,0,.4,0,.25,0,.4,0,.25,0], oh:[], ride:[] },
+  rock:     { kick:[1,0,0,0,0,0,.8,0,1,0,0,0,0,0,0,0],  snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],  hat:[.6,0,.45,0,.6,0,.45,0,.6,0,.45,0,.6,0,0,0], oh:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,.5,0], ride:[] },
+  metal:    { kick:[1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], hat:[], oh:[], ride:[.8,0,0,0,.7,0,0,0,.8,0,0,0,.7,0,0,0] },
 };
 
 // ---------- Lyder: bass og keys ----------
@@ -576,32 +625,52 @@ const BASS = {
   metal:    Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, ['R', .11]])),
 };
 function bassMidi(pc) { let m = 36 + pc; if (m > 43) m -= 12; return m; }
+const driveCurve = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } return c; })();
 function bassNote(t, midi, dur, v) {
-  const style = $('style').value;
-  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  o1.type = 'sawtooth'; o2.type = 'sine';
-  o1.frequency.value = mtof(midi); o2.frequency.value = mtof(midi);
-  f.type = 'lowpass'; f.Q.value = 2;
-  f.frequency.setValueAtTime(style === 'metal' ? 1400 : 900, t); f.frequency.exponentialRampToValueAtTime(style === 'acoustic' ? 300 : 450, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.5, t + 0.005);
-  g.gain.setTargetAtTime(v * 0.32, t + 0.02, 0.08); g.gain.setTargetAtTime(0, t + dur, 0.02);
-  o1.connect(f); o2.connect(f); f.connect(g).connect(bassBus);
-  o1.start(t); o2.start(t); o1.stop(t + dur + 0.2); o2.stop(t + dur + 0.2);
+  const style = $('style').value, f0 = mtof(midi);
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), sub = ctx.createOscillator();
+  const pre = ctx.createGain(), sh = ctx.createWaveShaper(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o1.type = 'sawtooth'; o2.type = 'square'; sub.type = 'sine';
+  o1.frequency.value = f0; o2.frequency.value = f0; o2.detune.value = -6; sub.frequency.value = f0;
+  const o2g = ctx.createGain(); o2g.gain.value = 0.35;
+  const subg = ctx.createGain(); subg.gain.value = 0.9;
+  pre.gain.value = style === 'metal' ? 2.2 : 1.2;
+  sh.curve = driveCurve; sh.oversample = '2x';
+  f.type = 'lowpass'; f.Q.value = 1.2;
+  const fTop = style === 'metal' ? 1800 : style === 'rock' ? 1300 : 900, fEnd = style === 'acoustic' ? 260 : 420;
+  f.frequency.setValueAtTime(fTop, t); f.frequency.exponentialRampToValueAtTime(fEnd, t + Math.max(0.08, dur * 0.8));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.42, t + 0.004);
+  g.gain.setTargetAtTime(v * 0.3, t + 0.03, 0.1); g.gain.setTargetAtTime(0, t + dur, 0.025);
+  o1.connect(pre); o2.connect(o2g).connect(pre); pre.connect(sh).connect(f);
+  sub.connect(subg).connect(g); f.connect(g); g.connect(bassBus);
+  [o1, o2, sub].forEach(o => { o.start(t); o.stop(t + dur + 0.25); });
 }
+// el-piano (FM, Rhodes-aktig) for akustisk, varm pad for rock/metal
 function keysChord(t, c, dur, style) {
   if (!c) return;
-  chordTones(c).forEach(pc => {
+  const tones = chordTones(c);
+  tones.forEach((pc, i) => {
     const m = 55 + ((pc - 7 + 12) % 12);   // G3..F#4
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.type = style === 'acoustic' ? 'triangle' : 'sawtooth'; o2.type = 'triangle';
-    o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.003;
-    f.type = 'lowpass'; f.frequency.value = style === 'acoustic' ? 2500 : 1500;
-    const v = 0.12;
-    g.gain.setValueAtTime(0, t);
-    if (style === 'acoustic') { g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.01, dur * 0.35); }
-    else { g.gain.linearRampToValueAtTime(v * 0.8, t + 0.08); g.gain.setTargetAtTime(0, t + Math.max(0.1, dur - 0.05), 0.08); }
-    o.connect(f); o2.connect(f); f.connect(g).connect(keysBus);
-    o.start(t); o2.start(t); o.stop(t + dur + 0.8); o2.stop(t + dur + 0.8);
+    const f0 = mtof(m);
+    if (style === 'acoustic') {
+      const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+      car.frequency.value = f0; mod.frequency.value = f0;  // 1:1 gir bjelleaktig el-piano
+      mg.gain.setValueAtTime(f0 * 1.8, t); mg.gain.exponentialRampToValueAtTime(f0 * 0.15, t + 0.6);
+      mod.connect(mg).connect(car.frequency);
+      const v = 0.09;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.003);
+      g.gain.setTargetAtTime(v * 0.35, t + 0.02, 0.35); g.gain.setTargetAtTime(0, t + dur, 0.12);
+      car.connect(g).connect(keysBus);
+      car.start(t); mod.start(t); car.stop(t + dur + 0.8); mod.stop(t + dur + 0.8);
+    } else {
+      const f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'lowpass'; f.Q.value = 0.5;
+      f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(style === 'metal' ? 1400 : 1900, t + 0.4);
+      const v = style === 'metal' ? 0.05 : 0.07;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.25); g.gain.setTargetAtTime(0, t + Math.max(0.2, dur - 0.05), 0.15);
+      [-8, 0, 8].forEach(dt => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + dur + 1); });
+      f.connect(g).connect(keysBus);
+    }
   });
 }
 
@@ -622,15 +691,20 @@ function scheduleStep(t, kk) {
   const p = DRUMS[style];
   const fill = $('chkFill').checked && curBars() >= 2 && lastBar && bs >= 12;
   if (fill) {
-    if (bs === 12) tom(t, 1, 220);
-    if (bs === 13) tom(t, .8, 180);
-    if (bs === 14) tom(t, .9, 140);
-    if (bs === 15) snare(t, .9);
-    if (style === 'metal' || bs % 2 === 0) kick(t, .9);
+    if (style === 'acoustic') { if (bs === 12 || bs === 14) snare(t, .5); if (bs === 15) snare(t, .7); }
+    else {
+      if (bs === 12) tom(t, 1, 0);
+      if (bs === 13) tom(t, .85, 0);
+      if (bs === 14) tom(t, .95, 1);
+      if (bs === 15) tom(t, 1, 2);
+      if (style === 'metal' || bs % 2 === 0) kick(t, .85);
+    }
   } else {
     if (p.kick[bs]) kick(t, p.kick[bs]);
     if (p.snare[bs]) snare(t, p.snare[bs]);
     if (p.hat[bs]) hat(t, p.hat[bs]);
+    if (p.oh[bs] && lastBar) hatOpen(t, p.oh[bs]); else if (p.oh[bs]) hat(t, .45);
+    if (p.ride[bs]) ride(t, p.ride[bs]);
   }
   if ($('chkFill').checked && ls === 0 && kk >= tot) crash(t, style === 'acoustic' ? .5 : 1);
   if (bs % 4 === 0) uiQ.push({ time: t, beat: bs / 4, cell: loop && mode === 'play' ? Math.floor(ls / 4) : -1 });
@@ -761,17 +835,42 @@ $('btnStop').onclick = () => stopAll(true);
 // ---------- Harmonizer ----------
 let harmOn = false, voices = [], pitchHist = [];
 function buildHarmVoices() {
+  // felles effektkjede: drive -> «kabinett» -> delay + romklang
+  const pre = ctx.createGain(); pre.gain.value = 1.6;
+  const sh = ctx.createWaveShaper(); sh.curve = driveCurve; sh.oversample = '4x';
+  const cab1 = ctx.createBiquadFilter(); cab1.type = 'lowpass'; cab1.frequency.value = 3800; cab1.Q.value = 0.8;
+  const cab2 = ctx.createBiquadFilter(); cab2.type = 'peaking'; cab2.frequency.value = 900; cab2.gain.value = 3; cab2.Q.value = 0.9;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+  harmSmooth = ctx.createBiquadFilter(); harmSmooth.type = 'lowpass'; harmSmooth.frequency.value = 2400;
+  harmDriveIn = pre;
+  pre.connect(sh).connect(hp).connect(cab2).connect(cab1).connect(harmBus);
+  const dl = ctx.createDelay(1.5), fb = ctx.createGain(), dlf = ctx.createBiquadFilter(), dlOut = ctx.createGain();
+  dl.delayTime.value = 0.32; fb.gain.value = 0.28; dlf.type = 'lowpass'; dlf.frequency.value = 2500; dlOut.gain.value = 0.22;
+  cab1.connect(dl); dl.connect(dlf).connect(fb).connect(dl); dlf.connect(dlOut).connect(harmBus);
+  sendTo(cab1, 0.4, harmBus);
+  harmSmooth.connect(harmBus); sendTo(harmSmooth, 0.6, harmBus);
   for (let i = 0; i < 2; i++) {
-    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain(), mix = ctx.createGain();
-    o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
-    vib.frequency.value = 5.5; vg.gain.value = 0; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
-    f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 0.7;
-    g.gain.value = 0; mix.gain.value = 0.5;
-    o1.connect(f); o2.connect(mix); mix.connect(f); f.connect(g).connect(harmBus);
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain(), mix = ctx.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 6;
+    vib.frequency.value = 5.3; vg.gain.value = 0; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+    g.gain.value = 0; mix.gain.value = 0.45;
+    o1.connect(g); o2.connect(mix); mix.connect(g);
     o1.start(); o2.start(); vib.start();
     voices.push({ o1, o2, g, vg, on: false });
   }
+  routeHarm();
 }
+let harmSmooth = null, harmDriveIn = null;
+function routeHarm() {
+  const smooth = $('harmSound').value === 'smooth';
+  voices.forEach(v => {
+    v.g.disconnect();
+    v.o1.type = smooth ? 'triangle' : 'sawtooth';
+    v.o2.type = smooth ? 'sine' : 'square';
+    v.g.connect(smooth ? harmSmooth : harmDriveIn);
+  });
+}
+$('harmSound').onchange = () => { if (ctx) routeHarm(); };
 $('btnHarm').onclick = () => toggleHarm();
 function toggleHarm() {
   if (!ctx) return;
@@ -784,8 +883,8 @@ function releaseVoice(v) { if (!v.on) return; v.on = false; const n = ctx.curren
 function playVoice(v, midi, amp) {
   const n = ctx.currentTime, f = mtof(midi);
   if (!v.on) { v.o1.frequency.setValueAtTime(f, n); v.o2.frequency.setValueAtTime(f, n); v.vg.gain.cancelScheduledValues(n); v.vg.gain.setValueAtTime(0, n); }
-  else { v.o1.frequency.setTargetAtTime(f, n, 0.012); v.o2.frequency.setTargetAtTime(f, n, 0.012); }
-  v.g.gain.setTargetAtTime(0.25 * amp, n, 0.015);
+  else { v.o1.frequency.setTargetAtTime(f, n, 0.006); v.o2.frequency.setTargetAtTime(f, n, 0.006); }
+  v.g.gain.setTargetAtTime(0.22 * amp, n, 0.006);
   if (!v.on) v.vg.gain.setTargetAtTime(12, n + 0.25, 0.2);
   v.on = true;
 }
@@ -832,8 +931,11 @@ function harmonize(level, buf) {
   if (level < +$('harmGate').value) { voices.forEach(releaseVoice); pitchHist = []; return; }
   const r = yin(buf, ctx.sampleRate);
   if (!r || r.conf < 0.82 || r.freq < 70 || r.freq > 1400) { voices.forEach(releaseVoice); return; }
-  pitchHist.push(Math.round(69 + 12 * Math.log2(r.freq / 440))); if (pitchHist.length > 3) pitchHist.shift();
-  const sorted = [...pitchHist].sort((a, b) => a - b), midi = sorted[Math.floor(sorted.length / 2)];
+  const cur = Math.round(69 + 12 * Math.log2(r.freq / 440));
+  pitchHist.push(cur); if (pitchHist.length > 3) pitchHist.shift();
+  // sikker deteksjon brukes med en gang (lav forsinkelse); usikker glattes med median
+  const sorted = [...pitchHist].sort((a, b) => a - b);
+  const midi = r.conf > 0.9 ? cur : sorted[Math.floor(sorted.length / 2)];
   const key = currentKey() || { tonic: 0, minor: false };
   let chord = null;
   if (loop && running && mode === 'play') {
@@ -866,7 +968,7 @@ function frame() {
   const target = $('chkDyn').checked && running && mode !== 'record' ? Math.max(0.55, Math.min(1.25, 0.55 + (envDb + 50) / 35 * 0.7)) : 1;
   if (Math.abs(target - dynFactor) > 0.02) { dynFactor = target; drumBus.gain.setTargetAtTime(+$('drumVol').value * styleLvl() * dynFactor, ctx.currentTime, 0.1); }
 
-  harmonize(rmsDb, tbuf);
+  harmonize(rmsDb, tbuf.subarray(tbuf.length - (1024 + Math.floor(ctx.sampleRate / 70) + 2)));
 
   while (uiQ.length && uiQ[0].time <= ctx.currentTime) {
     const ev = uiQ.shift();
