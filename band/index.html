@@ -3,64 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bandrommet · v0.1</title>
+<title>Bandrommet · v0.2</title>
 <style>
-  :root { --bg:#0e1014; --panel:#171a21; --line:#262b35; --fg:#e8e6e3; --muted:#8a8f98; --accent:#f2a541; --rec:#ff5d5d; --ok:#7bd88f; }
+  :root { --bg:#0e1014; --panel:#171a21; --line:#262b35; --fg:#e8e6e3; --muted:#8a8f98; --accent:#f2a541; --rec:#ff5d5d; --ok:#7bd88f; --blue:#6cb6ff; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:24px 18px 60px; }
+  main { max-width:820px; margin:0 auto; padding:22px 16px 60px; }
   h1 { margin:0 0 4px; font-size:1.7rem; }
-  .sub { color:var(--muted); margin:0 0 22px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
-  .panel h2 { margin:0 0 12px; font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:10px; }
-  label { font-size:.9rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .panel h2 { margin:0 0 12px; font-size:.82rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin-bottom:10px; }
+  label { font-size:.88rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  label.inline { flex-direction:row; align-items:center; gap:6px; color:var(--fg); }
   select, input[type=number] { background:#0f1217; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:.95rem; }
-  input[type=number] { width:90px; }
-  input[type=range] { width:180px; }
+  input[type=number] { width:86px; }
+  input[type=range] { width:150px; }
   button { background:#232833; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:10px 16px; font-size:.95rem; cursor:pointer; }
   button:hover { border-color:#3a4150; }
   button.primary { background:var(--accent); color:#1a1a1a; border:0; font-weight:700; }
   button.rec { background:var(--rec); color:#fff; border:0; font-weight:700; }
+  button.on { background:var(--blue); color:#0b1320; border:0; font-weight:700; }
   button:disabled { opacity:.4; cursor:default; }
-  .big { font-size:1.15rem; padding:14px 22px; }
-  #status { font-size:1.05rem; min-height:1.5em; }
+  .big { font-size:1.12rem; padding:13px 20px; }
+  #status { font-size:1.05rem; min-height:1.5em; margin-top:6px; }
   .beats { display:flex; gap:8px; margin-top:12px; }
-  .beat { width:28px; height:28px; border-radius:50%; background:#232833; transition:background 40ms; }
+  .beat { width:26px; height:26px; border-radius:50%; background:#232833; transition:background 40ms; }
   .beat.on { background:var(--accent); }
   .beat.down.on { background:var(--rec); }
-  .meter { height:8px; background:#232833; border-radius:99px; overflow:hidden; width:220px; }
+  .meter { height:8px; background:#232833; border-radius:99px; overflow:hidden; width:200px; }
   .meter > div { height:100%; width:0; background:var(--ok); }
-  .hint { color:var(--muted); font-size:.85rem; line-height:1.45; }
+  .hint { color:var(--muted); font-size:.84rem; line-height:1.45; }
+  .clip { color:var(--rec); font-weight:700; }
   .hidden { display:none; }
   a { color:var(--accent); }
+  #chordGrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .bar { border:1px solid var(--line); border-radius:10px; padding:6px; display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+  .cell { text-align:center; padding:8px 2px; border-radius:6px; background:#12151b; cursor:pointer; min-height:52px; }
+  .cell .nm { font-weight:700; font-size:1rem; }
+  .cell .rn { font-size:.72rem; color:var(--muted); }
+  .cell.cont .nm { color:#4b5260; }
+  .cell.out .rn { color:var(--accent); }
+  .cell.now { background:#2b3242; outline:2px solid var(--accent); }
+  #keyInfo { font-size:1.05rem; font-weight:700; }
+  #harmInfo { font-family:ui-monospace,Consolas,monospace; font-size:1rem; min-height:1.4em; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Bandrommet 🎸🥁</h1>
-  <p class="sub">v0.1 · Looper + trommer. Spill inn en runde akkorder, så spiller bandet med deg.</p>
+  <h1>Bandrommet 🎸🥁🎹</h1>
+  <p class="sub">v0.2 · prototype. Spill inn akkorder, så lytter bandet og spiller med, og harmonizeren legger en annenstemme på soloen din.</p>
 
-  <section class="panel" id="setupPanel">
+  <section class="panel">
     <h2>1 · Oppsett</h2>
     <button class="primary big" id="btnStart">Start lyd</button>
-    <p class="hint">Koble THR-forsterkeren til PC-en med USB og bruk Chrome. Trykk «Start lyd» og tillat mikrofon (det er gitarsignalet fra forsterkeren).</p>
     <div id="devices" class="hidden">
-      <div class="row">
+      <div class="row" style="margin-top:12px">
         <label>Inngang (gitar)<select id="selIn"></select></label>
         <label>Utgang (lyd ut)<select id="selOut"></select></label>
+        <label>Kanal<select id="selChan">
+          <option value="both">Begge (miks)</option><option value="L">Venstre</option><option value="R">Høyre</option>
+        </select></label>
       </div>
       <div class="row">
         <label>Gitarnivå <span id="lvlTxt" class="hint">–</span><div class="meter"><div id="lvl"></div></div></label>
         <label>Forsterk inngang <span id="boostVal" class="hint">+20 dB</span><input type="range" id="boost" min="0" max="40" step="1" value="20"></label>
-        <label><span><input type="checkbox" id="chkMonitor"> Hør gitaren gjennom appen</span></label>
+        <label class="inline"><input type="checkbox" id="chkMonitor"> Hør gitaren gjennom appen</label>
       </div>
-      <p class="hint">Med THR via USB hører du gitaren direkte i forsterkeren, så la «Hør gitaren gjennom appen» være av (ellers dobbel lyd). Velg THR som både inngang og utgang.</p>
+      <p class="hint">THR via USB: velg THR inn og ut, Windows-format 44100 Hz. «Hør gitaren gjennom appen» av (du hører gitaren i forsterkeren). Låter innspillingen rar, prøv kanal Venstre eller Høyre.</p>
     </div>
   </section>
 
   <section class="panel">
-    <h2>2 · Låt</h2>
+    <h2>2 · Låt og band</h2>
     <div class="row">
       <label>Tempo (BPM)<input type="number" id="bpm" min="40" max="260" value="100"></label>
       <button id="btnTap">Tapp tempo</button>
@@ -73,10 +88,17 @@
         <option value="rock" selected>Rock</option>
         <option value="metal">Metal</option>
       </select></label>
+      <label>Toneart<select id="keySel"><option value="auto">Auto (fra loopen)</option></select></label>
     </div>
     <div class="row">
-      <label>Trommer volum<input type="range" id="drumVol" min="0" max="1" step="0.01" value="0.7"></label>
-      <label>Loop volum<input type="range" id="loopVol" min="0" max="1.5" step="0.01" value="1"></label>
+      <label>Trommer <input type="range" id="drumVol" min="0" max="1" step="0.01" value="0.7"></label>
+      <label>Bass <input type="range" id="bassVol" min="0" max="1" step="0.01" value="0.7"></label>
+      <label>Keys <input type="range" id="keysVol" min="0" max="1" step="0.01" value="0.35"></label>
+      <label>Loop <input type="range" id="loopVol" min="0" max="1.5" step="0.01" value="1"></label>
+    </div>
+    <div class="row">
+      <label class="inline"><input type="checkbox" id="chkFill" checked> Fill og crash rundt loopen</label>
+      <label class="inline"><input type="checkbox" id="chkDyn" checked> Bandet følger dynamikken din</label>
     </div>
   </section>
 
@@ -93,65 +115,297 @@
   </section>
 
   <section class="panel">
-    <h2>Finjuster</h2>
-    <div class="row">
-      <label>Forsinkelseskompensasjon (ms)<input type="range" id="latency" min="0" max="500" step="1" value="30"></label>
-      <span id="latVal" class="hint">30 ms</span>
-    </div>
-    <p class="hint">Hvis loopen ligger litt etter trommene, skru opp. Ligger den foran, skru ned. Endringen gjelder neste innspilling.</p>
+    <h2>4 · Akkorder i loopen</h2>
+    <div id="keyInfo" class="hint">Ingen loop ennå.</div>
+    <div id="chordGrid" style="margin-top:10px"></div>
+    <p class="hint">Trykk på en akkord for å rette den (f.eks. Em, G, D7, A5, Cmaj7). Bass og keys følger det som står her.</p>
   </section>
 
-  <p class="hint">Kommer: akkordanalyse og bass · harmonizer · dynamikk · styring med gitaren · opptak. <a href="../">Til forsiden</a></p>
+  <section class="panel">
+    <h2>5 · Harmonizer</h2>
+    <div class="row">
+      <button id="btnHarm" disabled>Harmonizer av</button>
+      <label>Stemme<select id="harmMode">
+        <option value="third">Ters over (i tonearten)</option>
+        <option value="sixth">Sekst under (ters, oktav ned)</option>
+        <option value="chord">Nærmeste akkordtone over</option>
+        <option value="third_fifth">Tostemt: ters + kvint over</option>
+        <option value="fifth">Kvint over (power)</option>
+        <option value="octave">Oktav ned</option>
+      </select></label>
+      <label>Volum <input type="range" id="harmVol" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>Følsomhet <input type="range" id="harmGate" min="-70" max="-20" step="1" value="-45"></label>
+    </div>
+    <div id="harmInfo" class="hint">Spill enkelttoner (solo/melodi). Akkorder harmoniseres ikke.</div>
+  </section>
+
+  <section class="panel">
+    <h2>6 · Opptak av jammen</h2>
+    <div class="row">
+      <button id="btnJamRec" disabled>⏺ Ta opp jam</button>
+      <span id="jamInfo" class="hint">Tar opp alt: gitaren din, loopen, bandet og harmonizeren.</span>
+    </div>
+    <div id="jamLinks"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Finjuster</h2>
+    <div class="row">
+      <label>Forsinkelseskompensasjon <span id="latVal" class="hint">30 ms</span><input type="range" id="latency" min="0" max="500" step="1" value="30"></label>
+    </div>
+    <p class="hint">Loopen etter trommene → skru opp. Før → skru ned. Gjelder neste innspilling og harmonizeren. Hurtigtaster: mellomrom = spill inn/stopp, H = harmonizer av/på.</p>
+  </section>
+
+  <p class="hint"><a href="../">Til forsiden</a></p>
 </main>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-
-let ctx = null, inputStream = null, inputNode = null, analyser = null, monitorGain = null;
-let boostNode = null, recorderNode = null, recChunks = [], recording = false;
-let loopBuffer = null, loopSource = null, loopGain = null, drumGain = null, masterGain = null;
-let noiseBuffer = null;
-let schedTimer = null, nextStepTime = 0, stepIndex = 0, timelineStart = 0, running = false;
-let uiQueue = [];
-
+const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const STEPS_PER_BAR = 16;
 
-// ---------- Trommemønstre (16-deler) ----------
-// verdi = styrke 0..1
-const PATTERNS = {
-  acoustic: {
-    kick:  [1,0,0,0, 0,0,0,0, .8,0,.5,0, 0,0,0,0],
-    snare: [0,0,0,0, .7,0,0,0, 0,0,0,0, .7,0,0,0],
-    hat:   [.35,0,.25,0, .35,0,.25,0, .35,0,.25,0, .35,0,.25,0],
-    level: .6
-  },
-  rock: {
-    kick:  [1,0,0,0, 0,0,.8,0, 1,0,0,0, 0,0,0,0],
-    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    hat:   [.6,0,.45,0, .6,0,.45,0, .6,0,.45,0, .6,0,.45,0],
-    level: .85
-  },
-  metal: {
-    kick:  [1,.8,1,.8, 1,.8,1,.8, 1,.8,1,.8, 1,.8,1,.8],
-    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    hat:   [.7,0,.7,0, .7,0,.7,0, .7,0,.7,0, .7,0,.7,0],
-    level: .9
-  }
-};
+// ---------- Tilstand ----------
+let ctx = null, inStream = null, inSrc = null, splitter = null, gL = null, gR = null, boost = null, analyser = null, monitor = null, recNode = null;
+let master = null, bandGate = null, drumBus = null, bassBus = null, keysBus = null, loopBus = null, harmBus = null, liveBus = null, recDest = null;
+let noiseBuf = null;
+let loop = null;            // { buffer, bpm, bars, chords:[{root,q}|null per slag], key:{tonic,minor} }
+let loopSrc = null;
+let timer = null, nextT = 0, k = 0, origin = 0, mode = 'idle', running = false;
+let recording = false, recChunks = [], recEnd = 0, pending = null;
+let uiQ = [];
+let dynFactor = 1;
 
 // ---------- Hjelpere ----------
-const bpm = () => Math.min(260, Math.max(40, +$('bpm').value || 100));
-const bars = () => +$('bars').value;
-const stepDur = () => 60 / bpm() / 4;
-const loopDur = () => bars() * STEPS_PER_BAR * stepDur();
-const setStatus = (t) => { $('status').textContent = t; };
+const curBpm = () => loop ? loop.bpm : Math.min(260, Math.max(40, +$('bpm').value || 100));
+const curBars = () => loop ? loop.bars : +$('bars').value;
+const stepDur = () => 60 / curBpm() / 4;
+const totalSteps = () => curBars() * STEPS_PER_BAR;
+const latSec = () => +$('latency').value / 1000;
+const setStatus = t => { $('status').textContent = t; };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const dbToGain = db => Math.pow(10, db / 20);
+const styleLvl = () => ({ acoustic: .6, rock: .85, metal: .9 })[$('style').value];
 
-function buildBeats() {
-  const el = $('beats'); el.innerHTML = '';
+(function buildBeats() {
+  const el = $('beats');
   for (let i = 0; i < 4; i++) { const d = document.createElement('div'); d.className = 'beat' + (i === 0 ? ' down' : ''); el.appendChild(d); }
+})();
+(function buildKeys() {
+  const s = $('keySel');
+  for (let i = 0; i < 12; i++) { const o = document.createElement('option'); o.value = i + ':0'; o.textContent = NOTES[i] + '-dur'; s.appendChild(o); }
+  for (let i = 0; i < 12; i++) { const o = document.createElement('option'); o.value = i + ':1'; o.textContent = NOTES[i] + '-moll'; s.appendChild(o); }
+})();
+
+// ---------- Akkorder og toneart ----------
+const QUALS = [
+  { q: '',     iv: [0,4,7],    w: 1.00 },
+  { q: 'm',    iv: [0,3,7],    w: 1.00 },
+  { q: '5',    iv: [0,7],      w: 0.97 },
+  { q: '7',    iv: [0,4,7,10], w: 0.88 },
+  { q: 'm7',   iv: [0,3,7,10], w: 0.88 },
+  { q: 'maj7', iv: [0,4,7,11], w: 0.85 },
+  { q: 'sus4', iv: [0,5,7],    w: 0.86 },
+  { q: 'dim',  iv: [0,3,6],    w: 0.85 },
+];
+const chordTones = c => QUALS.find(x => x.q === c.q).iv.map(i => (c.root + i) % 12);
+const chordName = c => c ? NOTES[c.root] + c.q : '–';
+
+function parseChord(txt) {
+  const m = /^\s*([A-Ha-h])([#b]?)(.*)$/.exec(txt || '');
+  if (!m) return null;
+  const base = { C:0, D:2, E:4, F:5, G:7, A:9, B:11, H:11 }[m[1].toUpperCase()];
+  const root = (base + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12;
+  const rest = m[3].trim().toLowerCase();
+  const map = { '':'', 'maj':'', 'dur':'', 'm':'m', 'min':'m', 'moll':'m', '5':'5', '7':'7', 'm7':'m7', 'maj7':'maj7', 'sus4':'sus4', 'sus':'sus4', 'dim':'dim', '°':'dim' };
+  if (!(rest in map)) return null;
+  return { root, q: map[rest] };
 }
-buildBeats();
+
+const MAJ_SCALE = [0,2,4,5,7,9,11], MIN_SCALE = [0,2,3,5,7,8,10];
+const ROMAN = ['I','bII','II','bIII','III','IV','#IV','V','bVI','VI','bVII','VII'];
+function roman(c, key) {
+  if (!c || !key) return '';
+  const d = (c.root - key.tonic + 12) % 12;
+  let r = ROMAN[d];
+  if (c.q === 'm' || c.q === 'm7' || c.q === 'dim') r = r.replace(/[IV]+/, x => x.toLowerCase());
+  if (c.q === 'dim') r += '°';
+  if (c.q === '7' || c.q === 'm7') r += '7';
+  if (c.q === 'maj7') r += 'maj7';
+  if (c.q === '5') r += '5';
+  if (c.q === 'sus4') r += 'sus4';
+  return r;
+}
+function isDiatonic(c, key) {
+  if (!c || !key) return true;
+  const scale = (key.minor ? MIN_SCALE : MAJ_SCALE).map(x => (x + key.tonic) % 12);
+  if (chordTones(c).every(t => scale.includes(t))) return true;
+  if (key.minor && (c.root - key.tonic + 12) % 12 === 7 && (c.q === '' || c.q === '7')) return true; // V i moll
+  return false;
+}
+
+// FFT (radix-2, in-place)
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let j = 0; j < h; j++) {
+        const ar = re[i + j], ai = im[i + j];
+        const br = re[i + j + h] * cr - im[i + j + h] * ci;
+        const bi = re[i + j + h] * ci + im[i + j + h] * cr;
+        re[i + j] = ar + br; im[i + j] = ai + bi;
+        re[i + j + h] = ar - br; im[i + j + h] = ai - bi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+
+function analyzeLoop(data, sr, bpm, bars) {
+  const N = 16384, hop = 2048;
+  const beatDur = 60 / bpm, nBeats = bars * 4;
+  const chroma = Array.from({ length: nBeats }, () => new Float64Array(12));
+  const energy = new Float64Array(nBeats);
+  const win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const binPc = new Int8Array(N / 2).fill(-1), binW = new Float64Array(N / 2);
+  for (let b = 1; b < N / 2; b++) {
+    const f = b * sr / N;
+    if (f < 75 || f > 1500) continue;
+    const midi = 69 + 12 * Math.log2(f / 440), near = Math.round(midi);
+    if (Math.abs(midi - near) > 0.4) continue;
+    binPc[b] = ((near % 12) + 12) % 12;
+    binW[b] = f < 400 ? 1 : 400 / f + 0.3;
+  }
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for (let s = 0; s + N <= data.length; s += hop) {
+    let e = 0;
+    for (let i = 0; i < N; i++) { re[i] = data[s + i] * win[i]; im[i] = 0; e += data[s + i] * data[s + i]; }
+    const beat = Math.floor((s + N / 2) / sr / beatDur);
+    if (beat < 0 || beat >= nBeats) continue;
+    fft(re, im);
+    for (let b = 1; b < N / 2; b++) {
+      if (binPc[b] < 0) continue;
+      chroma[beat][binPc[b]] += Math.hypot(re[b], im[b]) * binW[b];
+    }
+    energy[beat] += e / N;
+  }
+  const maxE = Math.max(...energy, 1e-12);
+  const cands = [];
+  for (let r = 0; r < 12; r++) for (const Q of QUALS) cands.push({ root: r, q: Q.q, iv: Q.iv, w: Q.w });
+  // Akkordmaler som tar med overtonene til hver tone (oktav, kvint, ters, septim)
+  const NOTE_PROF = [[0, 1.6], [7, .45], [4, .13], [10, .05]];
+  const tmpl = cands.map(cd => {
+    const t = new Float64Array(12);
+    for (const i of cd.iv) for (const [o, a] of NOTE_PROF) t[(cd.root + i + o) % 12] += a;
+    const n = Math.hypot(...t); return t.map(x => x / n);
+  });
+  const scores = chroma.map((c, bi) => {
+    if (Math.max(...c) <= 0 || energy[bi] < maxE * 0.01) return null;
+    const norm = Math.hypot(...c) || 1;
+    return cands.map((cd, ci) => { let s = 0; for (let i = 0; i < 12; i++) s += c[i] * tmpl[ci][i]; return (s / norm) * cd.w; });
+  });
+  // Viterbi med straff for akkordskifte
+  const P = 0.12, C = cands.length, back = [];
+  let prev = new Float64Array(C);
+  for (let b = 0; b < nBeats; b++) {
+    const sc = scores[b], cur = new Float64Array(C), bk = new Int32Array(C);
+    let bp = 0; for (let j = 1; j < C; j++) if (prev[j] > prev[bp]) bp = j;
+    for (let j = 0; j < C; j++) {
+      const stay = prev[j], move = prev[bp] - P;
+      if (stay >= move) { cur[j] = stay; bk[j] = j; } else { cur[j] = move; bk[j] = bp; }
+      cur[j] += sc ? sc[j] : 0;
+    }
+    back.push(bk); prev = cur;
+  }
+  const path = new Array(nBeats);
+  let j = 0; for (let i = 1; i < C; i++) if (prev[i] > prev[j]) j = i;
+  for (let b = nBeats - 1; b >= 0; b--) { path[b] = j; j = back[b][j]; }
+  const chords = path.map((p, b) => scores[b] ? { root: cands[p].root, q: cands[p].q } : null);
+  for (let b = 0; b < nBeats; b++) if (!chords[b]) chords[b] = chords[(b - 1 + nBeats) % nBeats] || null;
+  for (let b = 0; b < nBeats; b++) if (!chords[b]) chords[b] = chords[(b + 1) % nBeats] || null;
+  return { chords, key: detectKey(chroma, chords) };
+}
+
+function detectKey(chroma, chords) {
+  const MAJ = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const MIN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  const tot = new Array(12).fill(0);
+  const cmax = Math.max(1e-9, ...chroma.map(c => Math.max(...c)));
+  chroma.forEach(c => c.forEach((v, i) => tot[i] += v / cmax));
+  const corr = (a, b) => {
+    const ma = a.reduce((x, y) => x + y) / 12, mb = b.reduce((x, y) => x + y) / 12;
+    let n = 0, da = 0, db = 0;
+    for (let i = 0; i < 12; i++) { n += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; }
+    return n / Math.sqrt(da * db || 1);
+  };
+  const last = chords.length - 1;
+  let best = { tonic: 0, minor: false, r: -1e9 };
+  for (let t = 0; t < 12; t++) for (const minor of [false, true]) {
+    const key = { tonic: t, minor };
+    let sc = 0;
+    chords.forEach((c, i) => {
+      if (!c) return;
+      if (isDiatonic(c, key)) sc += 1;
+      const isTonic = c.root === t && (c.q === '5' || (minor ? (c.q === 'm' || c.q === 'm7') : (c.q === '' || c.q === 'maj7')));
+      if (isTonic) sc += 0.6 + (i === 0 ? 3 : 0) + (i === last ? 0.5 : 0);
+      if ((c.root - t + 12) % 12 === 7 && (c.q === '' || c.q === '7')) sc += 0.3;
+    });
+    const prof = Array.from({ length: 12 }, (_, i) => (minor ? MIN : MAJ)[(i - t + 12) % 12]);
+    sc += corr(tot, prof) * 2;
+    if (sc > best.r) best = { tonic: t, minor, r: sc };
+  }
+  return { tonic: best.tonic, minor: best.minor };
+}
+
+function currentKey() {
+  const v = $('keySel').value;
+  if (v !== 'auto') { const [t, m] = v.split(':'); return { tonic: +t, minor: m === '1' }; }
+  const l = loop || savedLoop;
+  return l && l.key ? l.key : null;
+}
+
+function renderChords() {
+  const grid = $('chordGrid'); grid.innerHTML = '';
+  if (!loop) { $('keyInfo').textContent = 'Ingen loop ennå.'; return; }
+  const key = currentKey();
+  $('keyInfo').textContent = key ? 'Toneart: ' + NOTES[key.tonic] + (key.minor ? '-moll' : '-dur') + ($('keySel').value === 'auto' ? ' (funnet i loopen)' : ' (valgt)') : '';
+  for (let bar = 0; bar < loop.bars; bar++) {
+    const bEl = document.createElement('div'); bEl.className = 'bar';
+    for (let bt = 0; bt < 4; bt++) {
+      const i = bar * 4 + bt, c = loop.chords[i], p = loop.chords[i - 1];
+      const cont = bt !== 0 && sameChord(p, c);
+      const out = !isDiatonic(c, key);
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (cont ? ' cont' : '') + (out ? ' out' : '');
+      cell.id = 'cell' + i;
+      cell.innerHTML = '<div class="nm">' + (cont ? '·' : chordName(c)) + '</div><div class="rn">' + (cont ? '' : roman(c, key) + (out ? ' ★' : '')) + '</div>';
+      if (out) cell.title = 'Utenfor tonearten (lånt akkord / sekundærdominant)';
+      cell.onclick = () => editChord(i);
+      bEl.appendChild(cell);
+    }
+    grid.appendChild(bEl);
+  }
+}
+
+function editChord(i) {
+  const txt = window.prompt('Akkord for takt ' + (Math.floor(i / 4) + 1) + ', slag ' + (i % 4 + 1) + ' (f.eks. Em, G, D7, A5).\nSkriv * foran for å sette resten av takten også, f.eks. *Em', chordName(loop.chords[i]));
+  if (txt == null) return;
+  const all = txt.trim().startsWith('*');
+  const c = parseChord(all ? txt.trim().slice(1) : txt);
+  if (!c) { setStatus('Forstod ikke akkorden «' + txt + '».'); return; }
+  const end = all ? (Math.floor(i / 4) + 1) * 4 : i + 1;
+  for (let j = i; j < end; j++) loop.chords[j] = { ...c };
+  renderChords();
+}
+$('keySel').onchange = renderChords;
 
 // ---------- Oppstart ----------
 const RECORDER_CODE = `
@@ -165,19 +419,33 @@ class Rec extends AudioWorkletProcessor {
 }
 registerProcessor('rec', Rec);`;
 
+let rafStarted = false;
 $('btnStart').onclick = async () => {
   try {
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: 'interactive' });
-      const url = URL.createObjectURL(new Blob([RECORDER_CODE], { type: 'application/javascript' }));
-      await ctx.audioWorklet.addModule(url);
-      masterGain = ctx.createGain(); masterGain.connect(ctx.destination);
-      drumGain = ctx.createGain(); drumGain.connect(masterGain);
-      loopGain = ctx.createGain(); loopGain.connect(masterGain);
-      monitorGain = ctx.createGain(); monitorGain.gain.value = 0; monitorGain.connect(masterGain);
-      noiseBuffer = makeNoise();
-      applyVolumes();
-      const est = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000 * 2 + 10);
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([RECORDER_CODE], { type: 'application/javascript' })));
+      master = ctx.createGain(); master.connect(ctx.destination);
+      bandGate = ctx.createGain(); bandGate.connect(master);
+      drumBus = ctx.createGain(); drumBus.connect(bandGate);
+      bassBus = ctx.createGain(); bassBus.connect(bandGate);
+      keysBus = ctx.createGain(); keysBus.connect(bandGate);
+      loopBus = ctx.createGain(); loopBus.connect(bandGate);
+      harmBus = ctx.createGain(); harmBus.connect(master);
+      monitor = ctx.createGain(); monitor.gain.value = 0; monitor.connect(master);
+      liveBus = ctx.createGain();
+      recDest = ctx.createMediaStreamDestination();
+      master.connect(recDest); liveBus.connect(recDest);
+      boost = ctx.createGain();
+      analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+      recNode = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 0 });
+      recNode.port.onmessage = e => { if (recording) recChunks.push(e.data); };
+      boost.connect(analyser); boost.connect(recNode); boost.connect(monitor); boost.connect(liveBus);
+      gL = ctx.createGain(); gR = ctx.createGain(); gL.connect(boost); gR.connect(boost);
+      noiseBuf = makeNoise();
+      buildHarmVoices();
+      applyAll();
+      const est = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 2000 + 10);
       if (est > 10) { $('latency').value = Math.min(500, est); $('latVal').textContent = $('latency').value + ' ms'; }
     }
     await ctx.resume();
@@ -185,29 +453,26 @@ $('btnStart').onclick = async () => {
     await listDevices();
     $('devices').classList.remove('hidden');
     $('btnStart').textContent = 'Lyd på ✓';
-    ['btnRec','btnDrumsOnly'].forEach(id => $(id).disabled = false);
+    ['btnRec','btnDrumsOnly','btnHarm','btnJamRec'].forEach(id => $(id).disabled = false);
     setStatus('Klar. Velg tempo og stil, og trykk «Spill inn». Du får én takt inntelling.');
-    meterLoop();
+    if (!rafStarted) { rafStarted = true; requestAnimationFrame(frame); }
   } catch (e) {
     setStatus('Fikk ikke startet lyd: ' + e.message);
   }
 };
 
 async function openInput(deviceId) {
-  if (inputStream) inputStream.getTracks().forEach(t => t.stop());
-  if (inputNode) inputNode.disconnect();
-  inputStream = await navigator.mediaDevices.getUserMedia({
-    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount: 1 }
+  if (inStream) inStream.getTracks().forEach(t => t.stop());
+  if (inSrc) inSrc.disconnect();
+  if (splitter) splitter.disconnect();
+  inStream = await navigator.mediaDevices.getUserMedia({
+    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }
   });
-  inputNode = ctx.createMediaStreamSource(inputStream);
-  if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 1024; }
-  if (!recorderNode) {
-    recorderNode = new AudioWorkletNode(ctx, 'rec', { numberOfInputs: 1, numberOfOutputs: 0 });
-    recorderNode.port.onmessage = e => { if (recording) recChunks.push(e.data); };
-  }
-  if (!boostNode) { boostNode = ctx.createGain(); boostNode.connect(analyser); boostNode.connect(recorderNode); boostNode.connect(monitorGain); }
-  boostNode.gain.value = Math.pow(10, +$('boost').value / 20);
-  inputNode.connect(boostNode);
+  inSrc = ctx.createMediaStreamSource(inStream);
+  splitter = ctx.createChannelSplitter(2);
+  inSrc.connect(splitter);
+  splitter.connect(gL, 0); splitter.connect(gR, 1);
+  applyChannel();
 }
 
 async function listDevices() {
@@ -222,215 +487,436 @@ async function listDevices() {
   };
   fill($('selIn'), 'audioinput');
   fill($('selOut'), 'audiooutput');
-  if (!ctx.setSinkId) { $('selOut').disabled = true; $('selOut').title = 'Denne nettleseren kan ikke velge utgang – bruk standard lydenhet.'; }
+  if (!ctx.setSinkId) { $('selOut').disabled = true; $('selOut').title = 'Denne nettleseren kan ikke velge utgang.'; }
   else if ($('selOut').value) { try { await ctx.setSinkId($('selOut').value); } catch (_) {} }
   const inSel = $('selIn').value;
-  if (inSel && inputStream && inputStream.getAudioTracks()[0].getSettings().deviceId !== inSel) await openInput(inSel);
+  if (inSel && inStream && inStream.getAudioTracks()[0].getSettings().deviceId !== inSel) await openInput(inSel);
 }
 
 $('selIn').onchange = () => openInput($('selIn').value).catch(e => setStatus('Inngang: ' + e.message));
 $('selOut').onchange = async () => { try { await ctx.setSinkId($('selOut').value); } catch (e) { setStatus('Utgang: ' + e.message); } };
-$('chkMonitor').onchange = () => { if (monitorGain) monitorGain.gain.value = $('chkMonitor').checked ? 1 : 0; };
+$('selChan').onchange = applyChannel;
+$('chkMonitor').onchange = () => { if (monitor) monitor.gain.value = $('chkMonitor').checked ? 1 : 0; };
 
-function applyVolumes() {
+function applyChannel() {
+  if (!gL) return;
+  const v = $('selChan').value;
+  const mono = inStream && (inStream.getAudioTracks()[0].getSettings().channelCount || 2) < 2;
+  gL.gain.value = v === 'R' && !mono ? 0 : (v === 'both' && !mono ? 0.5 : 1);
+  gR.gain.value = v === 'L' || mono ? 0 : (v === 'both' ? 0.5 : 1);
+}
+
+function applyAll() {
   if (!ctx) return;
-  drumGain.gain.value = +$('drumVol').value * PATTERNS[$('style').value].level;
-  loopGain.gain.value = +$('loopVol').value;
+  drumBus.gain.value = +$('drumVol').value * styleLvl() * dynFactor;
+  bassBus.gain.value = +$('bassVol').value;
+  keysBus.gain.value = +$('keysVol').value;
+  loopBus.gain.value = +$('loopVol').value;
+  harmBus.gain.value = +$('harmVol').value;
+  boost.gain.value = dbToGain(+$('boost').value);
 }
-['drumVol','loopVol','style'].forEach(id => $(id).addEventListener('input', applyVolumes));
-$('boost').oninput = () => { $('boostVal').textContent = '+' + $('boost').value + ' dB'; if (boostNode) boostNode.gain.value = Math.pow(10, +$('boost').value / 20); };
+['drumVol','bassVol','keysVol','loopVol','harmVol','style','boost'].forEach(id => $(id).addEventListener('input', applyAll));
+$('boost').addEventListener('input', () => { $('boostVal').textContent = '+' + $('boost').value + ' dB'; });
 $('latency').oninput = () => { $('latVal').textContent = $('latency').value + ' ms'; };
-
-let peakHold = -120;
-function meterLoop() {
-  const buf = new Float32Array(analyser ? analyser.fftSize : 1024);
-  (function f() {
-    if (analyser) {
-      analyser.getFloatTimeDomainData(buf);
-      let pk = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
-      const db = pk > 0 ? 20 * Math.log10(pk) : -120;
-      peakHold = Math.max(db, peakHold - 0.5);
-      $('lvl').style.width = Math.max(0, Math.min(100, (peakHold + 60) / 60 * 100)) + '%';
-      $('lvlTxt').textContent = peakHold <= -90 ? 'ingen signal' : peakHold.toFixed(0) + ' dB';
-    }
-    while (uiQueue.length && uiQueue[0].time <= ctx.currentTime) {
-      const ev = uiQueue.shift();
-      document.querySelectorAll('.beat').forEach((b, i) => b.classList.toggle('on', i === ev.beat));
-      if (ev.msg) setStatus(ev.msg);
-    }
-    requestAnimationFrame(f);
-  })();
-}
 
 // ---------- Tapp tempo ----------
 let taps = [];
 $('btnTap').onclick = () => {
   const now = performance.now();
   taps = taps.filter(t => now - t < 2500); taps.push(now);
-  if (taps.length >= 2) {
-    const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
-    $('bpm').value = Math.round(60000 / iv);
-  }
+  if (taps.length >= 2) $('bpm').value = Math.round(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)));
 };
 
-// ---------- Trommelyder ----------
+// ---------- Lyder: trommer ----------
 function makeNoise() {
-  const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
+function env(g, t, peak, dec) { g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dec); }
 function kick(t, v) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-  o.connect(g).connect(drumGain); o.start(t); o.stop(t + 0.4);
+  env(g, t, v, 0.35); o.connect(g).connect(drumBus); o.start(t); o.stop(t + 0.4);
+}
+function noiseHit(t, v, type, freq, dec) {
+  const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = ctx.createGain(); env(g, t, v, dec);
+  n.connect(f).connect(g).connect(drumBus); n.start(t, Math.random() * 0.5); n.stop(t + dec + 0.05);
 }
 function snare(t, v) {
-  const n = ctx.createBufferSource(); n.buffer = noiseBuffer;
-  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1200;
-  const g = ctx.createGain(); g.gain.setValueAtTime(v * 0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  n.connect(f).connect(g).connect(drumGain); n.start(t); n.stop(t + 0.2);
+  noiseHit(t, v * 0.8, 'highpass', 1200, 0.18);
   const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = 190;
-  og.gain.setValueAtTime(v * 0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-  o.connect(og).connect(drumGain); o.start(t); o.stop(t + 0.12);
+  env(og, t, v * 0.5, 0.1); o.connect(og).connect(drumBus); o.start(t); o.stop(t + 0.12);
 }
-function hat(t, v) {
-  const n = ctx.createBufferSource(); n.buffer = noiseBuffer;
-  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-  const g = ctx.createGain(); g.gain.setValueAtTime(v * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  n.connect(f).connect(g).connect(drumGain); n.start(t); n.stop(t + 0.06);
+const hat = (t, v) => noiseHit(t, v * 0.35, 'highpass', 7000, 0.05);
+const crash = (t, v) => noiseHit(t, v * 0.5, 'highpass', 4500, 1.4);
+function tom(t, v, f) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.2);
+  env(g, t, v * 0.8, 0.3); o.connect(g).connect(drumBus); o.start(t); o.stop(t + 0.32);
 }
 function click(t, accent) {
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.value = accent ? 1600 : 1000;
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  o.connect(g).connect(masterGain); o.start(t); o.stop(t + 0.06);
+  o.frequency.value = accent ? 1600 : 1000; env(g, t, 0.5, 0.05);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.06);
+}
+
+const DRUMS = {
+  acoustic: { kick:[1,0,0,0,0,0,0,0,.8,0,.5,0,0,0,0,0], snare:[0,0,0,0,.7,0,0,0,0,0,0,0,.7,0,0,0], hat:[.35,0,.25,0,.35,0,.25,0,.35,0,.25,0,.35,0,.25,0] },
+  rock:     { kick:[1,0,0,0,0,0,.8,0,1,0,0,0,0,0,0,0],  snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],  hat:[.6,0,.45,0,.6,0,.45,0,.6,0,.45,0,.6,0,.45,0] },
+  metal:    { kick:[1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8,1,.8], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], hat:[.7,0,.7,0,.7,0,.7,0,.7,0,.7,0,.7,0,.7,0] },
+};
+
+// ---------- Lyder: bass og keys ----------
+const BASS = {
+  acoustic: { 0:['R',.45], 8:['5',.45], 12:['R',.2], 14:['A',.2] },
+  rock:     { 0:['R',.22], 2:['R',.22], 4:['R',.22], 6:['R',.22], 8:['R',.22], 10:['R',.22], 12:['R',.22], 14:['A',.22] },
+  metal:    Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, ['R', .11]])),
+};
+function bassMidi(pc) { let m = 36 + pc; if (m > 43) m -= 12; return m; }
+function bassNote(t, midi, dur, v) {
+  const style = $('style').value;
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o1.type = 'sawtooth'; o2.type = 'sine';
+  o1.frequency.value = mtof(midi); o2.frequency.value = mtof(midi);
+  f.type = 'lowpass'; f.Q.value = 2;
+  f.frequency.setValueAtTime(style === 'metal' ? 1400 : 900, t); f.frequency.exponentialRampToValueAtTime(style === 'acoustic' ? 300 : 450, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.5, t + 0.005);
+  g.gain.setTargetAtTime(v * 0.32, t + 0.02, 0.08); g.gain.setTargetAtTime(0, t + dur, 0.02);
+  o1.connect(f); o2.connect(f); f.connect(g).connect(bassBus);
+  o1.start(t); o2.start(t); o1.stop(t + dur + 0.2); o2.stop(t + dur + 0.2);
+}
+function keysChord(t, c, dur, style) {
+  if (!c) return;
+  chordTones(c).forEach(pc => {
+    const m = 55 + ((pc - 7 + 12) % 12);   // G3..F#4
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = style === 'acoustic' ? 'triangle' : 'sawtooth'; o2.type = 'triangle';
+    o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.003;
+    f.type = 'lowpass'; f.frequency.value = style === 'acoustic' ? 2500 : 1500;
+    const v = 0.12;
+    g.gain.setValueAtTime(0, t);
+    if (style === 'acoustic') { g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.01, dur * 0.35); }
+    else { g.gain.linearRampToValueAtTime(v * 0.8, t + 0.08); g.gain.setTargetAtTime(0, t + Math.max(0.1, dur - 0.05), 0.08); }
+    o.connect(f); o2.connect(f); f.connect(g).connect(keysBus);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.8); o2.stop(t + dur + 0.8);
+  });
 }
 
 // ---------- Planlegger ----------
-// mode: 'countin' (1 takt klikk) -> 'record' -> 'play'
-let mode = 'idle', countInSteps = STEPS_PER_BAR;
+function chordAtBeat(b) { if (!loop || !loop.chords.length) return null; const n = loop.chords.length; return loop.chords[((b % n) + n) % n]; }
+function sameChord(a, b) { return !!(a && b && a.root === b.root && a.q === b.q); }
 
-function scheduler() {
-  const ahead = 0.12;
-  while (nextStepTime < ctx.currentTime + ahead) {
-    const s = stepIndex;
-    const inCount = s < countInSteps && (mode === 'countin' || mode === 'record');
-    const barStep = ((s - (useCountIn ? countInSteps : 0)) % STEPS_PER_BAR + STEPS_PER_BAR) % STEPS_PER_BAR;
-    if (useCountIn && inCount) {
-      if (s % 4 === 0) { click(nextStepTime, s === 0); uiQueue.push({ time: nextStepTime, beat: s / 4, msg: 'Inntelling … ' + (s / 4 + 1) }); }
-    } else {
-      const p = PATTERNS[$('style').value];
-      if (p.kick[barStep]) kick(nextStepTime, p.kick[barStep]);
-      if (p.snare[barStep]) snare(nextStepTime, p.snare[barStep]);
-      if (p.hat[barStep]) hat(nextStepTime, p.hat[barStep]);
-      if (barStep % 4 === 0) uiQueue.push({ time: nextStepTime, beat: barStep / 4 });
-    }
-    nextStepTime += stepDur();
-    stepIndex++;
+function scheduleStep(t, kk) {
+  const style = $('style').value;
+  if (kk < 0) { // inntelling
+    const s = kk + STEPS_PER_BAR;
+    if (s % 4 === 0) { click(t, s === 0); uiQ.push({ time: t, beat: s / 4, msg: 'Inntelling … ' + (s / 4 + 1) }); }
+    return;
   }
-  if (mode === 'record' && ctx.currentTime >= recordEnd + (+$('latency').value / 1000) + 0.1) finishRecording();
+  const tot = totalSteps();
+  const ls = kk % tot, bs = ls % STEPS_PER_BAR;
+  const lastBar = ls >= tot - STEPS_PER_BAR;
+  const p = DRUMS[style];
+  const fill = $('chkFill').checked && curBars() >= 2 && lastBar && bs >= 12;
+  if (fill) {
+    if (bs === 12) tom(t, 1, 220);
+    if (bs === 13) tom(t, .8, 180);
+    if (bs === 14) tom(t, .9, 140);
+    if (bs === 15) snare(t, .9);
+    if (style === 'metal' || bs % 2 === 0) kick(t, .9);
+  } else {
+    if (p.kick[bs]) kick(t, p.kick[bs]);
+    if (p.snare[bs]) snare(t, p.snare[bs]);
+    if (p.hat[bs]) hat(t, p.hat[bs]);
+  }
+  if ($('chkFill').checked && ls === 0 && kk >= tot) crash(t, style === 'acoustic' ? .5 : 1);
+  if (bs % 4 === 0) uiQ.push({ time: t, beat: bs / 4, cell: loop && mode === 'play' ? Math.floor(ls / 4) : -1 });
+
+  if (loop && mode === 'play') {
+    const beat = Math.floor(ls / 4), c = chordAtBeat(beat), bp = BASS[style][bs];
+    if (c && bp) {
+      const [kind, len] = bp;
+      let midi = bassMidi(c.root);
+      const nextC = chordAtBeat(beat + 1);
+      if (kind === '5') midi += 7;
+      if (kind === 'A') {
+        if (nextC && !sameChord(nextC, c) && (ls % 4) >= 2) midi = bassMidi(nextC.root) - 1;
+        else if (style === 'acoustic') midi += 7;
+      }
+      bassNote(t, midi, len * 60 / curBpm(), 0.9);
+    }
+    if (bs % 4 === 0 && c) {
+      const prevC = chordAtBeat(beat - 1);
+      if (style === 'acoustic') {
+        if (bs === 4 || bs === 12 || !sameChord(prevC, c)) keysChord(t, c, 60 / curBpm() * 1.6, style);
+      } else if (!sameChord(prevC, c) || ls === 0) {
+        let n = 1;
+        while (n < loop.chords.length && (beat + n) < loop.chords.length && sameChord(chordAtBeat(beat + n), c)) n++;
+        keysChord(t, c, n * 60 / curBpm(), style);
+      }
+    }
+  }
 }
 
-let useCountIn = false, recordStart = 0, recordEnd = 0;
+function scheduler() {
+  while (nextT < ctx.currentTime + 0.12) { scheduleStep(nextT, k); nextT += stepDur(); k++; }
+  if (pending && ctx.currentTime >= recEnd + latSec() + 0.1) finishRecording();
+}
 
-function startTimeline(withCountIn) {
+function startTimeline(countIn) {
   stopAll(false);
-  useCountIn = withCountIn;
-  stepIndex = 0;
-  timelineStart = ctx.currentTime + 0.15;
-  nextStepTime = timelineStart;
+  const n = ctx.currentTime;
+  bandGate.gain.cancelScheduledValues(n); bandGate.gain.setValueAtTime(1, n);
+  const t0 = n + 0.15;
+  k = countIn ? -STEPS_PER_BAR : 0;
+  nextT = t0;
+  origin = t0 + (countIn ? STEPS_PER_BAR * stepDur() : 0);
   running = true;
-  schedTimer = setInterval(scheduler, 25);
+  timer = setInterval(scheduler, 25);
 }
 
 $('btnRec').onclick = () => {
   if (!ctx) return;
-  applyVolumes();
+  loop = null; savedLoop = null; renderChords();
+  applyAll();
   startTimeline(true);
   mode = 'record';
-  recordStart = timelineStart + countInSteps * stepDur();
-  recordEnd = recordStart + loopDur();
-  recChunks = []; recording = true; recorderNode.port.postMessage(true);
-  uiQueue.push({ time: recordStart, beat: 0, msg: '● Spiller inn … (' + bars() + ' takter)' });
+  recEnd = origin + totalSteps() * stepDur();
+  pending = { start: origin, bpm: curBpm(), bars: curBars() };
+  recChunks = []; recording = true; recNode.port.postMessage(true);
+  uiQ.push({ time: origin, beat: 0, msg: '● Spiller inn … (' + curBars() + ' takter)' });
   $('btnStop').disabled = false; $('btnPlay').disabled = true; $('btnRec').disabled = true;
 };
 
 function finishRecording() {
-  recording = false; recorderNode.port.postMessage(false);
-  const sr = ctx.sampleRate;
-  const lat = +$('latency').value / 1000;
-  const startFrame = Math.round((recordStart + lat) * sr);
-  const len = Math.round(loopDur() * sr);
-  const buf = ctx.createBuffer(1, len, sr);
-  const out = buf.getChannelData(0);
-  for (const c of recChunks) {
-    for (let i = 0; i < c.d.length; i++) {
-      const idx = c.t + i - startFrame;
-      if (idx >= 0 && idx < len) out[idx] = c.d[i];
-    }
-  }
-  // korte fades mot klikk i loop-skjøten
+  const pd = pending; pending = null;
+  recording = false; recNode.port.postMessage(false);
+  const sr = ctx.sampleRate, lat = latSec();
+  const startFrame = Math.round((pd.start + lat) * sr);
+  const dur = pd.bars * STEPS_PER_BAR * 60 / pd.bpm / 4;
+  const len = Math.round(dur * sr);
+  const buf = ctx.createBuffer(1, len, sr), out = buf.getChannelData(0);
+  for (const c of recChunks) for (let i = 0; i < c.d.length; i++) { const idx = c.t + i - startFrame; if (idx >= 0 && idx < len) out[idx] = c.d[i]; }
   const f = Math.min(256, len >> 4);
   for (let i = 0; i < f; i++) { out[i] *= i / f; out[len - 1 - i] *= i / f; }
   recChunks = [];
-  loopBuffer = buf;
-  // Loopen starter med en gang, i riktig fase i forhold til trommene
+  const res = analyzeLoop(out, sr, pd.bpm, pd.bars);
+  loop = { buffer: buf, bpm: pd.bpm, bars: pd.bars, chords: res.chords, key: res.key };
+  renderChords();
   const t = ctx.currentTime + 0.05;
-  startLoopAt(t, (t - recordStart) % loopDur());
+  startLoopAt(t, (t - pd.start) % dur);
   mode = 'play';
   $('btnPlay').disabled = false; $('btnRec').disabled = false;
-  setStatus('▶ Bandet spiller loopen din. Ta en solo! (Trykk «Spill inn» for ny loop.)');
+  setStatus('▶ Bandet spiller med loopen din. Ta en solo! Rett akkorder nedenfor hvis noe er feil.');
 }
 
 function startLoopAt(t, offset = 0) {
-  if (loopSource) { try { loopSource.stop(); } catch (_) {} }
-  loopSource = ctx.createBufferSource();
-  loopSource.buffer = loopBuffer; loopSource.loop = true;
-  loopSource.connect(loopGain);
-  loopSource.start(t, Math.max(0, offset) % loopBuffer.duration);
+  if (loopSrc) { try { loopSrc.stop(); } catch (_) {} }
+  loopSrc = ctx.createBufferSource();
+  loopSrc.buffer = loop.buffer; loopSrc.loop = true;
+  loopSrc.connect(loopBus);
+  loopSrc.start(t, Math.max(0, offset) % loop.buffer.duration);
 }
 
 $('btnPlay').onclick = () => {
-  if (!loopBuffer) return;
-  if (Math.abs(loopBuffer.duration - loopDur()) > 0.01) setStatus('Obs: tempo/lengde er endret siden innspilling – loopen spilles i originalt tempo.');
+  if (!loop) return;
+  $('bpm').value = loop.bpm; $('bars').value = loop.bars;
   startTimeline(false);
   mode = 'play';
-  startLoopAt(timelineStart);
+  startLoopAt(origin);
   $('btnStop').disabled = false;
-  setStatus('▶ Spiller loop med trommer.');
+  setStatus('▶ Spiller loop med bandet.');
 };
 
+let savedLoop = null;
 $('btnDrumsOnly').onclick = () => {
+  if (loop) savedLoop = loop;
+  loop = null; renderChords();
+  $('btnPlay').disabled = true;
   startTimeline(false); mode = 'drums';
   $('btnStop').disabled = false;
-  setStatus('🥁 Bare trommer. Jam løs.');
+  setStatus('🥁 Bare trommer. Jam løs (harmonizeren bruker valgt toneart).');
 };
 
 function stopAll(updateUi = true) {
-  if (schedTimer) clearInterval(schedTimer); schedTimer = null; running = false;
-  if (loopSource) { try { loopSource.stop(); } catch (_) {} loopSource = null; }
-  if (recording) { recording = false; recorderNode.port.postMessage(false); recChunks = []; }
-  uiQueue = [];
+  if (timer) clearInterval(timer); timer = null; running = false;
+  if (loopSrc) { try { loopSrc.stop(); } catch (_) {} loopSrc = null; }
+  if (bandGate) { const n = ctx.currentTime; bandGate.gain.cancelScheduledValues(n); bandGate.gain.setTargetAtTime(0, n, 0.02); }
+  if (recording) { recording = false; recNode.port.postMessage(false); recChunks = []; pending = null; }
+  uiQ = [];
   document.querySelectorAll('.beat').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.cell.now').forEach(c => c.classList.remove('now'));
   if (updateUi) {
+    if (!loop && savedLoop) { loop = savedLoop; savedLoop = null; renderChords(); }
     mode = 'idle';
-    $('btnStop').disabled = true; $('btnRec').disabled = false; $('btnPlay').disabled = !loopBuffer;
-    setStatus(loopBuffer ? 'Stoppet. «Spill loop» starter loopen igjen.' : 'Stoppet.');
+    $('btnStop').disabled = true; $('btnRec').disabled = false; $('btnPlay').disabled = !loop;
+    setStatus(loop ? 'Stoppet. «Spill loop» starter loopen igjen.' : 'Stoppet.');
   }
 }
 $('btnStop').onclick = () => stopAll(true);
 
-// Fjern fokus fra knapper så mellomrom ikke trykker dem en gang til
-document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
-
-// Mellomrom = start/stopp innspilling (praktisk med gitaren på fanget)
-document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  e.preventDefault();
+// ---------- Harmonizer ----------
+let harmOn = false, voices = [], pitchHist = [];
+function buildHarmVoices() {
+  for (let i = 0; i < 2; i++) {
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain(), mix = ctx.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
+    vib.frequency.value = 5.5; vg.gain.value = 0; vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+    f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 0.7;
+    g.gain.value = 0; mix.gain.value = 0.5;
+    o1.connect(f); o2.connect(mix); mix.connect(f); f.connect(g).connect(harmBus);
+    o1.start(); o2.start(); vib.start();
+    voices.push({ o1, o2, g, vg, on: false });
+  }
+}
+$('btnHarm').onclick = () => toggleHarm();
+function toggleHarm() {
   if (!ctx) return;
-  if (running) stopAll(true); else $('btnRec').click();
+  harmOn = !harmOn;
+  $('btnHarm').textContent = harmOn ? 'Harmonizer PÅ' : 'Harmonizer av';
+  $('btnHarm').classList.toggle('on', harmOn);
+  if (!harmOn) { voices.forEach(releaseVoice); $('harmInfo').textContent = 'Spill enkelttoner (solo/melodi). Akkorder harmoniseres ikke.'; }
+}
+function releaseVoice(v) { if (!v.on) return; v.on = false; const n = ctx.currentTime; v.g.gain.setTargetAtTime(0, n, 0.04); v.vg.gain.setTargetAtTime(0, n, 0.05); }
+function playVoice(v, midi, amp) {
+  const n = ctx.currentTime, f = mtof(midi);
+  if (!v.on) { v.o1.frequency.setValueAtTime(f, n); v.o2.frequency.setValueAtTime(f, n); v.vg.gain.cancelScheduledValues(n); v.vg.gain.setValueAtTime(0, n); }
+  else { v.o1.frequency.setTargetAtTime(f, n, 0.012); v.o2.frequency.setTargetAtTime(f, n, 0.012); }
+  v.g.gain.setTargetAtTime(0.25 * amp, n, 0.015);
+  if (!v.on) v.vg.gain.setTargetAtTime(12, n + 0.25, 0.2);
+  v.on = true;
+}
+
+// YIN-tonehøydedeteksjon
+function yin(buf, sr) {
+  const W = 1024, minT = Math.floor(sr / 1000), maxT = Math.min(Math.floor(sr / 70), buf.length - W - 1);
+  const d = new Float32Array(maxT + 1), cm = new Float32Array(maxT + 1);
+  for (let tau = 1; tau <= maxT; tau++) { let s = 0; for (let i = 0; i < W; i++) { const x = buf[i] - buf[i + tau]; s += x * x; } d[tau] = s; }
+  let run = 0; cm[0] = 1;
+  for (let tau = 1; tau <= maxT; tau++) { run += d[tau]; cm[tau] = d[tau] * tau / (run || 1); }
+  let tau = -1;
+  for (let t = minT; t <= maxT; t++) if (cm[t] < 0.15) { while (t + 1 <= maxT && cm[t + 1] < cm[t]) t++; tau = t; break; }
+  if (tau < 1) return null;
+  const a = cm[tau - 1], b = cm[tau], c = tau + 1 <= maxT ? cm[tau + 1] : b;
+  const den = a - 2 * b + c, shift = den ? (a - c) / (2 * den) : 0;
+  return { freq: sr / (tau + (Math.abs(shift) < 1 ? shift : 0)), conf: 1 - b };
+}
+
+function harmonyNotes(midi, key, chord, modeName) {
+  const pc = ((midi % 12) + 12) % 12;
+  const scale = (key.minor ? MIN_SCALE : MAJ_SCALE).map(x => (x + key.tonic) % 12);
+  let idx = 0, best = 99;
+  scale.forEach((s, i) => { const dd = Math.min((pc - s + 12) % 12, (s - pc + 12) % 12); if (dd < best) { best = dd; idx = i; } });
+  const snapped = midi + (((scale[idx] - pc + 18) % 12) - 6);
+  const up = steps => snapped + (((scale[(idx + steps) % 7] - scale[idx]) + 12) % 12 || 12);
+  switch (modeName) {
+    case 'third': return [up(2)];
+    case 'sixth': return [up(2) - 12];
+    case 'third_fifth': return [up(2), up(4)];
+    case 'fifth': return [midi + 7];
+    case 'octave': return [midi - 12];
+    case 'chord': {
+      const tones = chord ? chordTones(chord) : [scale[idx], scale[(idx + 2) % 7], scale[(idx + 4) % 7]];
+      for (let iv = 3; iv <= 9; iv++) if (tones.includes((pc + iv) % 12)) return [midi + iv];
+      return [up(2)];
+    }
+  }
+  return [];
+}
+
+function harmonize(level, buf) {
+  if (!harmOn) return;
+  if (level < +$('harmGate').value) { voices.forEach(releaseVoice); pitchHist = []; return; }
+  const r = yin(buf, ctx.sampleRate);
+  if (!r || r.conf < 0.82 || r.freq < 70 || r.freq > 1400) { voices.forEach(releaseVoice); return; }
+  pitchHist.push(Math.round(69 + 12 * Math.log2(r.freq / 440))); if (pitchHist.length > 3) pitchHist.shift();
+  const sorted = [...pitchHist].sort((a, b) => a - b), midi = sorted[Math.floor(sorted.length / 2)];
+  const key = currentKey() || { tonic: 0, minor: false };
+  let chord = null;
+  if (loop && running && mode === 'play') {
+    const tot = totalSteps(), ls = Math.floor((ctx.currentTime - latSec() - origin) / stepDur());
+    chord = chordAtBeat(Math.floor((((ls % tot) + tot) % tot) / 4));
+  }
+  const notes = harmonyNotes(midi, key, chord, $('harmMode').value);
+  const amp = Math.min(1, dbToGain(level + 18));
+  voices.forEach((v, i) => notes[i] != null ? playVoice(v, notes[i], amp) : releaseVoice(v));
+  const nm = x => NOTES[((x % 12) + 12) % 12] + (Math.floor(x / 12) - 1);
+  $('harmInfo').textContent = 'Du: ' + nm(midi) + '  →  harmoni: ' + notes.map(nm).join(' + ') + (chord ? '   (over ' + chordName(chord) + ')' : '   (' + NOTES[key.tonic] + (key.minor ? '-moll' : '-dur') + ')');
+}
+
+// ---------- Måler, dynamikk, UI-løkke ----------
+let peakHold = -120, envDb = -90, clipUntil = 0;
+const tbuf = new Float32Array(2048);
+function frame() {
+  analyser.getFloatTimeDomainData(tbuf);
+  let pk = 0, s = 0;
+  for (let i = 0; i < tbuf.length; i++) { const a = Math.abs(tbuf[i]); if (a > pk) pk = a; s += tbuf[i] * tbuf[i]; }
+  const db = pk > 0 ? 20 * Math.log10(pk) : -120;
+  const rmsDb = s > 0 ? 10 * Math.log10(s / tbuf.length) : -120;
+  peakHold = Math.max(db, peakHold - 0.5);
+  if (pk >= 0.98) clipUntil = performance.now() + 1500;
+  $('lvl').style.width = Math.max(0, Math.min(100, (peakHold + 60) / 60 * 100)) + '%';
+  $('lvlTxt').innerHTML = performance.now() < clipUntil ? '<span class="clip">KLIPPER – skru ned «Forsterk inngang»</span>' : (peakHold <= -90 ? 'ingen signal' : peakHold.toFixed(0) + ' dB');
+
+  // dynamikk: trommene følger hvor hardt du spiller
+  envDb = rmsDb > envDb ? envDb + (rmsDb - envDb) * 0.3 : envDb + (rmsDb - envDb) * 0.02;
+  const target = $('chkDyn').checked && running && mode !== 'record' ? Math.max(0.55, Math.min(1.25, 0.55 + (envDb + 50) / 35 * 0.7)) : 1;
+  if (Math.abs(target - dynFactor) > 0.02) { dynFactor = target; drumBus.gain.setTargetAtTime(+$('drumVol').value * styleLvl() * dynFactor, ctx.currentTime, 0.1); }
+
+  harmonize(rmsDb, tbuf);
+
+  while (uiQ.length && uiQ[0].time <= ctx.currentTime) {
+    const ev = uiQ.shift();
+    document.querySelectorAll('.beat').forEach((b, i) => b.classList.toggle('on', i === ev.beat));
+    if (ev.cell != null) {
+      document.querySelectorAll('.cell.now').forEach(c => c.classList.remove('now'));
+      if (ev.cell >= 0) { const el = $('cell' + ev.cell); if (el) el.classList.add('now'); }
+    }
+    if (ev.msg) setStatus(ev.msg);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- Opptak av jam ----------
+let mediaRec = null, jamParts = [];
+$('btnJamRec').onclick = () => {
+  if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+  const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  try { mediaRec = new MediaRecorder(recDest.stream, type ? { mimeType: type, audioBitsPerSecond: 192000 } : undefined); }
+  catch (e) { $('jamInfo').textContent = 'Opptak støttes ikke her: ' + e.message; return; }
+  jamParts = [];
+  mediaRec.ondataavailable = e => { if (e.data.size) jamParts.push(e.data); };
+  mediaRec.onstop = () => {
+    const mt = mediaRec.mimeType || type || 'audio/webm';
+    const blob = new Blob(jamParts, { type: mt });
+    const ext = mt.includes('mp4') ? 'm4a' : mt.includes('ogg') ? 'ogg' : 'webm';
+    const d = new Date(), pad = x => String(x).padStart(2, '0');
+    const name = `jam-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = '⬇ ' + name;
+    a.style.display = 'block'; a.style.marginTop = '6px';
+    $('jamLinks').prepend(a);
+    $('btnJamRec').textContent = '⏺ Ta opp jam'; $('btnJamRec').classList.remove('rec');
+    $('jamInfo').textContent = 'Ferdig. Trykk lenken for å laste ned.';
+  };
+  mediaRec.start(1000);
+  $('btnJamRec').textContent = '■ Stopp opptak'; $('btnJamRec').classList.add('rec');
+  $('jamInfo').textContent = 'Tar opp …';
+};
+
+// ---------- Tastatur ----------
+document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName) || !ctx) return;
+  if (e.code === 'Space') { e.preventDefault(); if (running) stopAll(true); else $('btnRec').click(); }
+  if (e.code === 'KeyH') toggleHarm();
 });
+
+// for testing
+window.__bandrom = { analyzeLoop, yin, harmonyNotes, parseChord, chordName, roman, isDiatonic };
 </script>
 </body>
 </html>

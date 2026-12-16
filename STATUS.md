@@ -11,14 +11,14 @@ Oppsett: Yamaha THR-II (THR Remote-appen) via USB til PC, Chrome. THR er class c
 Mobil + Bluetooth til THR = enklere variant (looper/komp, ikke live harmonier).
 
 ## Gjort
+- Bandrommet v0.2 (16. des, prototype med all hovedfunksjonalitet): kanalvalg (begge/V/H) + klippvarsel; akkordanalyse av loopen (overtonebevisste akkordmaler, dur/moll/5/7/m7/maj7/sus4/dim, Viterbi-glatting) med toneart, trinn og ★ for lånte akkorder; rett akkord ved å klikke ("*Em" = resten av takten); bass og keys som følger akkordene per stil; fill/crash; dynamikk (trommer følger hvor hardt du spiller); harmonizer (syntetisk stemme: ters over, sekst under, akkordtone, ters+kvint, kvint, oktav) som følger toneart/akkord; opptak av hele jammen (webm); «Bare trommer» beholder loopen. Testet hodeløst: G-D-Em-C, Am-F-C-G og E5-G5-A5-C5 gjenkjennes riktig inkl. toneart. Ikke testet med ekte gitar ennå.
 - Bandrommet v0.1 (`band/index.html`): velg inngang/utgang (velger THR automatisk), tempo + tapp tempo, 1/2/4/8 takter, stil (akustisk/rock/metal), én takt inntelling, innspilling av loop synket til trommer, avspilling, bare trommer, forsinkelseskompensasjon, mellomrom = start/stopp. Testet i hodeløs Chrome med falsk mikrofon – ikke testet med ekte gitar/THR ennå.
 - Økt 0: index.html med «Hei» + mikrofontest (lydmåler). Lastet opp til GitHub, Pages slått på. Mangler: bekreftet test på mobil.
 
 ## Neste steg
 - ✅ THR via USB gir signal (16. des). **Neste: spill inn første loop og finn riktig forsinkelse** på `https://tunderbajs-coder.github.io/gitar-app/band/`: velg THR inn/ut, spill inn 4 takter, juster forsinkelse til loop og trommer sitter.
-- Band v0.2: akkordanalyse av loopen + bass som følger akkordene. Bedre trommelyder (samples), fill på slutten av runden.
-- Band v0.3: harmonizer (ters/sekst som følger akkordene) gjennom forsterkeren.
-- Band v0.4: dynamikk (bandet følger hvor hardt du spiller) + styring med gitaren. v0.5: opptak/eksport.
+- Test v0.2 med THR: akkordgjenkjenning på ekte gitar, harmonizer-forsinkelse og -lyd.
+- Senere finpuss: bedre gitarlyd, ekte trommesamples, harmonizer som tonehøydeforskyver din egen gitar/sang, overdub, flere deler (vers/refreng), styring med gitaren, WAV-eksport.
 - Økt 0 (fullføre): åpne siden på iPhone og bekreft at mikrofontesten virker.
 - Økt 1: 12 tonesøyler (chroma) som lyser opp live når du spiller.
 
