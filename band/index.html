@@ -133,8 +133,8 @@
         <option value="fifth">Kvint over (power)</option>
         <option value="octave">Oktav ned</option>
       </select></label>
-      <label>Lyd<select id="harmSound"><option value="lead">Lead-gitar (drive)</option><option value="smooth">Myk (fløyte/orgel)</option></select></label>
-      <label>Volum <input type="range" id="harmVol" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>Lyd<select id="harmSound"><option value="smooth">Myk (fløyte/orgel)</option><option value="lead">Lead-gitar (drive)</option></select></label>
+      <label>Volum <input type="range" id="harmVol" min="0" max="1" step="0.01" value="0.4"></label>
       <label>Følsomhet <input type="range" id="harmGate" min="-70" max="-20" step="1" value="-45"></label>
     </div>
     <div id="harmInfo" class="hint">Spill enkelttoner (solo/melodi). Akkorder harmoniseres ikke.</div>
@@ -836,7 +836,7 @@ $('btnStop').onclick = () => stopAll(true);
 let harmOn = false, voices = [], pitchHist = [];
 function buildHarmVoices() {
   // felles effektkjede: drive -> «kabinett» -> delay + romklang
-  const pre = ctx.createGain(); pre.gain.value = 1.6;
+  const pre = ctx.createGain(); pre.gain.value = 0.9;
   const sh = ctx.createWaveShaper(); sh.curve = driveCurve; sh.oversample = '4x';
   const cab1 = ctx.createBiquadFilter(); cab1.type = 'lowpass'; cab1.frequency.value = 3800; cab1.Q.value = 0.8;
   const cab2 = ctx.createBiquadFilter(); cab2.type = 'peaking'; cab2.frequency.value = 900; cab2.gain.value = 3; cab2.Q.value = 0.9;
@@ -926,11 +926,27 @@ function harmonyNotes(midi, key, chord, modeName) {
   return [];
 }
 
+const fbuf = new Float32Array(1024);
+function harmonicity(f0) {
+  analyser.getFloatFrequencyData(fbuf);
+  const binHz = ctx.sampleRate / analyser.fftSize;
+  let tot = 0, harm = 0;
+  for (let b = Math.floor(70 / binHz); b < Math.min(fbuf.length, 4000 / binHz); b++) {
+    const pw = Math.pow(10, fbuf[b] / 10); tot += pw;
+    const h = Math.round(b * binHz / f0);
+    if (h >= 1 && h <= 12 && Math.abs(b * binHz - h * f0) <= binHz * 1.5) harm += pw;
+  }
+  return tot > 0 ? harm / tot : 0;
+}
+let idleShown = false;
+function harmIdle() { if (!idleShown) { $('harmInfo').textContent = '… (venter på enkelttoner)'; idleShown = true; } }
 function harmonize(level, buf) {
   if (!harmOn) return;
-  if (level < +$('harmGate').value) { voices.forEach(releaseVoice); pitchHist = []; return; }
+  if (level < +$('harmGate').value) { voices.forEach(releaseVoice); pitchHist = []; harmIdle(); return; }
+  if (mode === 'record') { voices.forEach(releaseVoice); return; }
   const r = yin(buf, ctx.sampleRate);
-  if (!r || r.conf < 0.82 || r.freq < 70 || r.freq > 1400) { voices.forEach(releaseVoice); return; }
+  // bare enkelttoner: sterk periodisitet + mesteparten av energien på overtonene til én grunntone
+  if (!r || r.conf < 0.9 || r.freq < 95 || r.freq > 1400 || harmonicity(r.freq) < 0.6) { voices.forEach(releaseVoice); harmIdle(); return; }
   const cur = Math.round(69 + 12 * Math.log2(r.freq / 440));
   pitchHist.push(cur); if (pitchHist.length > 3) pitchHist.shift();
   // sikker deteksjon brukes med en gang (lav forsinkelse); usikker glattes med median
@@ -945,6 +961,7 @@ function harmonize(level, buf) {
   const notes = harmonyNotes(midi, key, chord, $('harmMode').value);
   const amp = Math.min(1, dbToGain(level + 18));
   voices.forEach((v, i) => notes[i] != null ? playVoice(v, notes[i], amp) : releaseVoice(v));
+  idleShown = false;
   const nm = x => NOTES[((x % 12) + 12) % 12] + (Math.floor(x / 12) - 1);
   $('harmInfo').textContent = 'Du: ' + nm(midi) + '  →  harmoni: ' + notes.map(nm).join(' + ') + (chord ? '   (over ' + chordName(chord) + ')' : '   (' + NOTES[key.tonic] + (key.minor ? '-moll' : '-dur') + ')');
 }

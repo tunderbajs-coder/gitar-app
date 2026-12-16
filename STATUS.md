@@ -35,6 +35,7 @@ Mobil + Bluetooth til THR = enklere variant (looper/komp, ikke live harmonier).
 Senere: reharmonisering, Tonnetz-kart, Quest-versjon
 
 ## Kjente problemer / notater
+- v0.3 låt «veldig stygt» (16. des). Testet med syntetisk gitar: harmonizeren (med ny drive-lyd) trigget på akkorder (85 av 90 målinger). Fikset i v0.3.1: krever sterk periodisitet + at energien ligger på overtonene til én grunntone, ignorerer < 95 Hz, av under innspilling. Myk lyd er standard, mildere drive.
 - Innspilt gitarlyd låter «stygg» (16. des). Mistanke: THR sender 2 kanaler over USB (trolig prosessert + tørr/DI), og appen blander dem til mono; ev. klipping med +20 dB. Tiltak v0.2: velg kanal (L/R/begge), klippvarsel.
 - THR30II via USB på Windows: inngangen gir 0 % med format 48000 Hz. Løsning: Windows Lyd → Inndata → THR30II → Format **2 kanaler, 16 biter, 44100 Hz (CD-kvalitet)**. Signalet er svakt; «Forsterk inngang» +20 dB gir ca. −11 dB ved anslag (bra). Hodetelefoner i THR fungerer med USB tilkoblet.
 - Bruk hodetelefoner med ledning (Bluetooth gir forsinkelse, høyttaler lekker inn i mikrofonen).
